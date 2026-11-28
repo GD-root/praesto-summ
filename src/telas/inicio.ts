@@ -8,6 +8,8 @@ import { procissao } from "./ministerios";
 const SV = (d: string) => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const ICONE_LIVRO = SV('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"></path><path d="M4 21V5M9 7h6"></path>');
 const ICONE_PESSOAS = SV('<circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.4"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.6 1.3-4.6 4-4.6 1.5 0 2 .4 2 .4"></path>');
+/** Endereço do Veritas in Caritate, o app irmão de apologética. */
+export const VERITAS = "https://gd-root.github.io/Veritas-in-Caritate/";
 const ORNATO = '<div class="ornato" aria-hidden="true"><i></i><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M7 8h10"></path></svg><i></i></div>';
 
 export function viewInicio(): string {
@@ -24,5 +26,7 @@ export function viewInicio(): string {
     '<a class="tile" href="#corpo"><span class="ic">' + ICONE_PESSOAS + "</span><b>Ministérios</b>" +
       '<span class="num">' + p.total + "<small>" + (p.total === 1 ? "pessoa" : "pessoas") + "</small></span><small>na procissão" + (p.falta ? " · faltam " + p.falta + " para as funções" : "") + "</small></a></div>" +
     '<p class="lead inicio-nota">Para acólitos, coroinhas e quem prepara a Santa Missa. Confirme sempre com o presidente da celebração.</p>' +
+    /* atalho para o app irmão, o Veritas in Caritate (apologética) */
+    '<a class="ponte" href="' + VERITAS + '" target="_blank" rel="noopener"><img src="veritas.png" alt="" width="52" height="52"><span class="txt"><b>Dedicou um tempo hoje a conhecer a fé?</b><small>Abrir o Veritas in Caritate</small></span>' + CHEV + "</a>" +
     '<div class="sobre"><p class="verso">“Servi ao Senhor com alegria.”</p><p class="ref">Salmo 100(99),2</p><p>Feito para ajudar quem dedica a vida ao serviço do altar e ama a Santa Liturgia.</p><p class="ass">GD</p></div>';
 }

@@ -442,3 +442,9 @@ details.seq .figbox{border-top:1px solid var(--line);padding:12px 10px 14px;disp
 .oe.curto h3.longo{font-size:15px}.oe.curto h3.longo2{font-size:14px}
 .fundo{z-index:40;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .diabox b.longo{font-size:16.5px;letter-spacing:.01em}
+/* atalho para o Veritas in Caritate (no formato do atalho do Veritas para o Praesto Sum) */
+.ponte{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:14px 16px;border-radius:18px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid color-mix(in srgb,var(--rubrica) 38%,transparent);box-shadow:var(--sombra)}
+.ponte img{flex:none;border-radius:14px;box-shadow:0 0 0 1px color-mix(in srgb,var(--rubrica) 40%,transparent),0 4px 12px #0003}
+.ponte .txt{flex:1;min-width:0}.ponte b{display:block;font:700 15.5px/1.3 var(--body)}.ponte small{display:block;margin-top:2px;font:700 12px var(--body);letter-spacing:.06em;color:var(--rubrica)}
+.ponte .chev{flex:none;color:var(--rubrica)}
+.ponte:focus-visible{outline:3px solid var(--rubrica);outline-offset:2px}
