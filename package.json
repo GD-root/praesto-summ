@@ -1,7 +1,7 @@
 {
   "name": "praesto-sum",
   "private": true,
-  "version": "15.1.0",
+  "version": "15.2.0",
   "description": "Guia de sacristia: o dia litúrgico, a preparação do altar, as páginas do Missal e a equipe da celebração.",
   "type": "module",
   "scripts": {
