@@ -28,5 +28,7 @@ export function viewInicio(): string {
     '<p class="lead inicio-nota">Para acólitos, coroinhas e quem prepara a Santa Missa. Confirme sempre com o presidente da celebração.</p>' +
     /* atalho para o app irmão, o Veritas in Caritate (apologética) */
     '<a class="ponte" href="' + VERITAS + '" target="_blank" rel="noopener"><img src="veritas.png" alt="" width="52" height="52"><span class="txt"><b>Dedicou um tempo hoje a conhecer a fé?</b><small>Abrir o Veritas in Caritate</small></span>' + CHEV + "</a>" +
+    /* São Carlo Acutis: medalhão e uma frase dele */
+    '<figure class="acutis"><span class="medalhao"><img src="carlo-acutis.png" alt="São Carlo Acutis" width="96" height="130"></span><blockquote>“Estando diante de Jesus Eucaristia, nos tornamos santos.”</blockquote><figcaption>São Carlo Acutis</figcaption></figure>' +
     '<div class="sobre"><p class="verso">“Servi ao Senhor com alegria.”</p><p class="ref">Salmo 100(99),2</p><p>Feito para ajudar quem dedica a vida ao serviço do altar e ama a Santa Liturgia.</p><p class="ass">GD</p></div>';
 }

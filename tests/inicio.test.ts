@@ -35,6 +35,12 @@ describe("tela inicial", () => {
     expect(nota).toBeLessThan(atalho);
     expect(atalho).toBeLessThan(verso);
   });
+  it("São Carlo Acutis: medalhão e a frase dele antes do versículo", () => {
+    const h = viewInicio();
+    expect(h).toContain('src="carlo-acutis.png" alt="São Carlo Acutis"');
+    expect(h).toContain("Estando diante de Jesus Eucaristia, nos tornamos santos.");
+    expect(h.indexOf("Estando diante")).toBeLessThan(h.indexOf("Servi ao Senhor com alegria"));
+  });
   it("subtítulo das telas com a data curta", () => {
     estado.calSel = "2026-11-19";
     expect(rotuloData()).toBe("Hoje · qui, 19 nov");
