@@ -1,5 +1,6 @@
 /* Praesto Sum: liga as telas à página, cuida da navegação e dos toques. */
 import "./estilos.css";
+import { ligarInstalar } from "./instalar";
 import { TABS, SECOES } from "./telas";
 import { viewBuscaCompleta } from "./telas/busca-texto";
 import { ligarIGMR } from "./telas/igmr";
@@ -266,3 +267,6 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     if ("caches" in window) caches.keys().then((ks) => ks.filter((k) => /^praesto-v\d+$/.test(k)).forEach((k) => caches.delete(k))).catch(() => {});
   });
 }
+
+/* Balãozinho "Instalar o app" (só no navegador, nunca no app já instalado) */
+ligarInstalar("Praesto Sum");
