@@ -455,3 +455,17 @@ details.seq .figbox{border-top:1px solid var(--line);padding:12px 10px 14px;disp
 .acutis .medalhao img{display:block;width:100%;height:auto;margin-top:3px}
 .acutis blockquote{margin:0;font-family:var(--display);font-style:italic;font-size:18px;line-height:1.35;color:var(--ink);text-wrap:balance}
 .acutis figcaption{margin-top:6px;font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--rubrica)}
+
+/* Balãozinho "Instalar o app" */
+.instalar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:60;width:min(380px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:9px 8px 9px 10px;border-radius:16px;background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid color-mix(in srgb,var(--rubrica) 35%,transparent);box-shadow:0 10px 28px #00000030;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);opacity:0;transform:translate(-50%,-14px);transition:opacity .3s,transform .3s;pointer-events:none}
+.instalar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.instalar img{flex:none;width:36px;height:36px;border-radius:9px}
+.instalar .tx{flex:1;min-width:0;line-height:1.25}
+.instalar .tx b{display:block;font-size:14px}
+.instalar .tx span{display:block;font-size:12.5px;color:var(--muted)}
+.instalar .tx span b{display:inline;font-size:inherit;color:var(--ink)}
+.instalar .tx svg{vertical-align:-2px;color:var(--rubrica)}
+.instalar .inst-ok{flex:none;font:inherit;font-size:13px;font-weight:700;color:var(--bg);background:var(--rubrica);border:0;border-radius:99px;padding:7px 12px;cursor:pointer}
+.instalar .inst-x{flex:none;width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.instalar .inst-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+@media (prefers-reduced-motion:reduce){.instalar{transition:none}}
