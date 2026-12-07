@@ -254,7 +254,7 @@ function balaoAviso(): void {
   b.className = "instalar balao-aviso";
   b.setAttribute("role", "status");
   b.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span>' +
-    '<div class="tx"><b>Aviso para hoje</b><span></span></div><button type="button" class="inst-ok">Ver</button>' +
+    '<div class="tx"><b>Avisos paroquiais</b><span></span></div><button type="button" class="inst-ok">Ver</button>' +
     '<button type="button" class="inst-x" aria-label="Fechar"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
   b.querySelector(".tx span")!.textContent = txt;
   document.body.appendChild(b);

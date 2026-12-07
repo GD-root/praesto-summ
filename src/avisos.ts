@@ -131,7 +131,7 @@ const ICONE_AVISO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden
 export function avisoDiaHTML(lista: Aviso[], iso: string, hoje: string): string {
   const a = avisosDoDia(lista, iso);
   if (!a.length) return "";
-  return '<button type="button" class="aviso-dia" data-avisos="1">' + ICONE_AVISO + '<span class="txt"><b>' + (a.length > 1 ? "Avisos" : "Aviso") + " para " + (iso === hoje ? "hoje" : "este dia") + "</b>" +
+  return '<button type="button" class="aviso-dia" data-avisos="1">' + ICONE_AVISO + '<span class="txt"><b>Avisos paroquiais</b>' +
     a.map((x) => "<span>" + esc(x.texto) + "</span>").join("") + "</span></button>";
 }
 

@@ -19,9 +19,9 @@ describe("avisos e anotações", () => {
     expect(avisosDoDia(L, "2026-12-13").length).toBe(1);
     expect(avisoDiaHTML(L, "2026-12-10", "2026-12-07")).toBe("");
     const h = avisoDiaHTML(L, "2026-12-08", "2026-12-08");
-    expect(h).toContain("Aviso para hoje");
+    expect(h).toContain("Avisos paroquiais");
     expect(h).toContain("&lt;incenso&gt;");
-    expect(avisoDiaHTML(L, "2026-12-13", "2026-12-07")).toContain("Aviso para este dia");
+    expect(avisoDiaHTML(L, "2026-12-13", "2026-12-07")).toContain("O padre pediu a caldeirinha");
   });
   it("rótulos das datas", () => {
     expect(rotuloAviso("", "2026-12-07")).toBe("Anotação geral");
