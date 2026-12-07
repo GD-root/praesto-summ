@@ -12,6 +12,8 @@ export interface Aviso {
   texto: string;
   /** "HH:MM": hora do lembrete no calendário (sem hora = 08:00) */
   hora?: string;
+  /** concluído: sai dos avisos paroquiais, do balão e do número no botão */
+  feito?: boolean;
 }
 
 export const HORA_PADRAO = "08:00";
@@ -25,15 +27,17 @@ export function novoId(): string {
 
 /** Avisos de um dia. */
 export function avisosDoDia(lista: Aviso[], iso: string): Aviso[] {
-  return lista.filter((a) => a.data === iso);
+  return lista.filter((a) => a.data === iso && !a.feito);
 }
 
 /** Próximos (do mais perto ao mais longe), gerais e os que já passaram (do mais recente). */
-export function separar(lista: Aviso[], hoje: string): { proximos: Aviso[]; gerais: Aviso[]; passados: Aviso[] } {
-  const proximos = lista.filter((a) => a.data && a.data >= hoje).sort((a, b) => a.data.localeCompare(b.data));
-  const gerais = lista.filter((a) => !a.data);
-  const passados = lista.filter((a) => a.data && a.data < hoje).sort((a, b) => b.data.localeCompare(a.data));
-  return { proximos, gerais, passados };
+export function separar(lista: Aviso[], hoje: string): { proximos: Aviso[]; gerais: Aviso[]; passados: Aviso[]; feitos: Aviso[] } {
+  const abertos = lista.filter((a) => !a.feito);
+  const proximos = abertos.filter((a) => a.data && a.data >= hoje).sort((a, b) => a.data.localeCompare(b.data));
+  const gerais = abertos.filter((a) => !a.data);
+  const passados = abertos.filter((a) => a.data && a.data < hoje).sort((a, b) => b.data.localeCompare(a.data));
+  const feitos = lista.filter((a) => a.feito).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
+  return { proximos, gerais, passados, feitos };
 }
 
 export function rotuloAviso(iso: string, hoje: string): string {
@@ -53,6 +57,7 @@ export function lerCopia(txt: string): Aviso[] | null {
     return ok.map((a) => {
       const x: Aviso = { id: a.id, data: a.data, texto: a.texto.slice(0, 2000) };
       if (ehHora(a.hora)) x.hora = a.hora;
+      if (a.feito === true) x.feito = true;
       return x;
     });
   } catch {
@@ -144,6 +149,7 @@ export function balaoAvisoTexto(lista: Aviso[], hoje: string, fechadoEm: string 
 }
 
 const ICONE_SINO = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
+const ICONE_OK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const ICONE_CAMERA = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const ICONE_AVISO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>';
 
@@ -171,13 +177,16 @@ export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: strin
     '<div class="av-linha">' + (e ? '<button type="button" class="btn" data-av-cancelar="1">Cancelar</button>' : "") +
     '<button type="submit" class="btn pri">' + (e ? "Salvar alteração" : "Salvar") + "</button></div></form>";
   const s = separar(lista, hoje);
-  const bloco = (titulo: string, xs: Aviso[], cls = "") => xs.length ? '<p class="eyebrow">' + titulo + '</p><div class="av-lista' + cls + '">' + xs.map((a) =>
+  const bloco = (titulo: string, xs: Aviso[], cls = "") => xs.length ? (titulo ? '<p class="eyebrow">' + titulo + "</p>" : "") + '<div class="av-lista' + cls + '">' + xs.map((a) =>
     '<div class="av-item">' + (a.data ? '<span class="av-data">' + esc(rotuloAviso(a.data, hoje)) + "</span>" : "") + "<p>" + esc(a.texto) + "</p>" + miniatura(a.id, fotos, "av-mini") + '<span class="av-acoes">' +
-    (a.data && a.data >= hoje ? '<button type="button" class="av-bt cal" data-av-cal="' + esc(a.id) + '">' + ICONE_SINO + "Lembrar às " + esc(ehHora(a.hora) ? a.hora : HORA_PADRAO) + "</button>" : "") +
+    (a.feito ? '<button type="button" class="av-bt" data-av-reabrir="' + esc(a.id) + '">Reabrir</button>'
+      : '<button type="button" class="av-bt ok" data-av-concluir="' + esc(a.id) + '">' + ICONE_OK + "Concluído</button>") +
+    (!a.feito && a.data && a.data >= hoje ? '<button type="button" class="av-bt cal" data-av-cal="' + esc(a.id) + '">' + ICONE_SINO + "Lembrar às " + esc(ehHora(a.hora) ? a.hora : HORA_PADRAO) + "</button>" : "") +
     '<button type="button" class="av-bt" data-av-editar="' + esc(a.id) + '">Editar</button>' +
     '<button type="button" class="av-bt" data-av-apagar="' + esc(a.id) + '">Apagar</button></span></div>').join("") + "</div>" : "";
   if (!lista.length) h += '<p class="lead av-vazio">Nenhuma anotação ainda. O aviso de um dia aparece no início e na Preparação quando esse dia chegar.</p>';
   h += bloco("Próximos", s.proximos) + bloco("Anotações gerais", s.gerais) + bloco("Já passaram", s.passados, " velho");
+  if (s.feitos.length) h += '<details class="av-feitos"><summary>Concluídos (' + s.feitos.length + ")</summary>" + bloco("", s.feitos, " velho feito") + "</details>";
   if (s.proximos.length) h += '<p class="lead av-dica">“Lembrar às” coloca o aviso no calendário do celular, que toca o alarme na hora mesmo com o app fechado.</p>';
   h += '<div class="av-copia"><p>As anotações ficam só neste aparelho. Para levar a outro celular, guarde uma cópia.</p>' +
     '<button type="button" class="btn" data-av-baixar="1"' + (lista.length ? "" : " disabled") + '>Guardar cópia</button>' +

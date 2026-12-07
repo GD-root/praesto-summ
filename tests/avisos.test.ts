@@ -101,4 +101,19 @@ describe("avisos e anotações", () => {
     expect(lerFotosCopia(fazerCopia(L, "x"))).toEqual({});
     expect(lerFotosCopia("{")).toEqual({});
   });
+  it("concluído: sai dos avisos paroquiais, do balão e vai para Concluídos", () => {
+    const X: Aviso[] = L.map((a) => (a.id === "a" ? { ...a, feito: true } : a));
+    expect(avisosDoDia(X, "2026-12-13").length).toBe(0);
+    expect(avisoDiaHTML(X, "2026-12-13", "2026-12-07")).toBe("");
+    expect(balaoAvisoTexto(X, "2026-12-13", null)).toBe("");
+    const s = separar(X, "2026-12-07");
+    expect(s.proximos.map((a) => a.id)).toEqual(["d"]);
+    expect(s.feitos.map((a) => a.id)).toEqual(["a"]);
+    const j = janelaAvisosHTML(X, "2026-12-07", "2026-12-07");
+    expect(j).toContain("Concluídos (1)");
+    expect(j).toContain('data-av-reabrir="a"');
+    expect(j).toContain('data-av-concluir="d"');
+    expect(j).not.toContain('data-av-cal="a"');
+    expect(lerCopia(fazerCopia(X, "x"))!.find((a) => a.id === "a")!.feito).toBe(true);
+  });
 });
