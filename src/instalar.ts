@@ -62,7 +62,8 @@ export function ligarInstalar(nome: string): void {
   };
 
   const mostrar = (p: Plataforma) => {
-    if (balao) return;
+    /* outro balão já na tela (ex.: aviso do dia): não empilha */
+    if (balao || document.querySelector(".instalar")) return;
     balao = document.createElement("div");
     balao.className = "instalar";
     balao.setAttribute("role", "status");

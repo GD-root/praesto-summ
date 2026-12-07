@@ -10,6 +10,9 @@ import { MIN } from "./telas/ministerios";
 import { deISO, ehISO, hojeISO, isoDe, mais } from "./liturgia/datas";
 import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
+import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
+import { ehIOS } from "./instalar";
+import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -51,6 +54,7 @@ function render(): void {
   topoEsq.setAttribute("aria-label", t === "inicio" ? "Sobre o aplicativo" : "Voltar ao início");
   barra.hidden = !noMissal;
   glosBtn.hidden = t !== "objetos";
+  contarAvisos();
   glosDica.hidden = glosBtn.hidden || glosVisto;
   barraMissal.hidden = !noMissal;
   limpar.hidden = !q;
@@ -134,6 +138,173 @@ glos.addEventListener("click", (e) => {
   if (b) { glosFicha(b.dataset.glos!); history.pushState({ glos: 2, id: b.dataset.glos }, ""); }
 });
 glosBusca.addEventListener("input", glosLista);
+
+/* ---------- Avisos e anotações (botão redondo à esquerda, em todas as telas) ---------- */
+const avBtn = el<HTMLButtonElement>("av-btn"), avNum = el<HTMLElement>("av-num"), av = el<HTMLDialogElement>("av"), avCorpo = el<HTMLElement>("av-corpo");
+let avEditando: Aviso | undefined;
+/** foto do formulário: a que está sendo escolhida, ou null */
+let avFoto: string | null = null;
+lerFotos().then((f) => { estado.fotos = f; if (Object.keys(f).length) { render(); if (av.open) pintarAvisos(); } });
+
+/** número no botão: avisos do dia que está sendo preparado */
+function contarAvisos(): void {
+  const n = avisosDoDia(estado.avisos, estado.calSel || hojeISO()).length;
+  avNum.hidden = !n;
+  avNum.textContent = String(n);
+  avBtn.setAttribute("aria-label", "Avisos e anotações" + (n ? ", " + n + (n > 1 ? " avisos" : " aviso") + " para este dia" : ""));
+}
+function gravarAvisos(): void {
+  gravar(CHAVE_AVISOS, estado.avisos);
+  /* pede ao aparelho para não apagar o que o app guardou */
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* sem suporte */ }
+  render();
+}
+function pintarAvisos(): void {
+  /* guarda o que já foi digitado ao repintar (ex.: depois de escolher a foto) */
+  const tx = document.getElementById("av-texto") as HTMLTextAreaElement | null;
+  const rasc = tx ? { t: tx.value, d: el<HTMLInputElement>("av-data").value, s: el<HTMLInputElement>("av-sem").checked, h: el<HTMLInputElement>("av-hora").value } : null;
+  avCorpo.innerHTML = janelaAvisosHTML(estado.avisos, hojeISO(), estado.calSel || hojeISO(), avEditando, estado.fotos, avFoto);
+  if (rasc && manterRascunho) {
+    el<HTMLTextAreaElement>("av-texto").value = rasc.t; el<HTMLInputElement>("av-data").value = rasc.d;
+    el<HTMLInputElement>("av-sem").checked = rasc.s; el<HTMLInputElement>("av-hora").value = rasc.h;
+    el<HTMLInputElement>("av-data").disabled = rasc.s; el<HTMLInputElement>("av-hora").disabled = rasc.s;
+  }
+  manterRascunho = false;
+}
+let manterRascunho = false;
+function abrirAvisos(): void {
+  avEditando = undefined; avFoto = null;
+  pintarAvisos();
+  av.showModal();
+  history.pushState({ av: 1 }, "");
+}
+function fecharAvisos(): void {
+  if (history.state && history.state.av) history.back(); else av.close();
+}
+window.addEventListener("popstate", () => { if (av.open && !(history.state && history.state.av)) av.close(); });
+avBtn.addEventListener("click", abrirAvisos);
+el<HTMLButtonElement>("av-x").addEventListener("click", fecharAvisos);
+av.addEventListener("cancel", (e) => { e.preventDefault(); fecharAvisos(); });
+view.addEventListener("click", (e) => {
+  const f = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
+  if (f) { e.stopPropagation(); verFoto(f.dataset.verFoto!); return; }
+  if ((e.target as Element).closest("[data-avisos]")) abrirAvisos();
+});
+/* foto em tela cheia */
+const fotoV = el<HTMLDialogElement>("foto-v");
+function verFoto(id: string): void {
+  if (!estado.fotos[id]) return;
+  el<HTMLImageElement>("foto-v-img").src = estado.fotos[id];
+  fotoV.showModal();
+}
+fotoV.addEventListener("click", () => fotoV.close());
+av.addEventListener("change", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.id === "av-sem") {
+    const d = el<HTMLInputElement>("av-data");
+    d.disabled = t.checked; el<HTMLInputElement>("av-hora").disabled = t.checked;
+    if (!t.checked && !d.value) d.value = estado.calSel || hojeISO();
+  }
+  if (t.dataset.avFoto && t.files && t.files[0]) {
+    reduzirFoto(t.files[0]).then((d) => { avFoto = d; manterRascunho = true; pintarAvisos(); })
+      .catch(() => alertaAv("Não foi possível abrir essa foto. Tente outra."));
+  }
+  if (t.dataset.avTrazer && t.files && t.files[0]) {
+    t.files[0].text().then((txt) => {
+      const c = lerCopia(txt);
+      if (!c) { alertaAv("Esse arquivo não é uma cópia dos avisos do Praesto Sum."); return; }
+      const antes = estado.avisos.length, ids = new Set(estado.avisos.map((a) => a.id));
+      const fs = lerFotosCopia(txt);
+      for (const a of c) if (!ids.has(a.id) && fs[a.id]) { estado.fotos[a.id] = fs[a.id]; gravarFoto(a.id, fs[a.id]); }
+      estado.avisos = juntar(estado.avisos, c);
+      gravarAvisos(); pintarAvisos();
+      alertaAv((estado.avisos.length - antes) + " anotação(ões) trazida(s) da cópia.");
+    }).catch(() => alertaAv("Não foi possível ler o arquivo."));
+  }
+});
+/** iPhone e Mac: arquivo .ics, que o Calendário abre para adicionar com o alarme.
+    Android e computador: o Google Agenda já preenchido. */
+function lembrarNoCalendario(a: Aviso): void {
+  const apple = ehIOS(navigator.userAgent, navigator.maxTouchPoints || 0) || /Macintosh/.test(navigator.userAgent);
+  if (!apple) { window.open(linkGoogleAgenda(a), "_blank", "noopener"); return; }
+  const agora = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  baixar(icsDoAviso(a, agora), "text/calendar", "aviso-" + a.data + ".ics");
+}
+function baixar(conteudo: string, tipo: string, nome: string): void {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const l = document.createElement("a");
+  l.href = url; l.download = nome;
+  document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function alertaAv(msg: string): void {
+  const p = document.createElement("p");
+  p.className = "av-msg"; p.setAttribute("role", "status"); p.textContent = msg;
+  avCorpo.prepend(p);
+}
+av.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const texto = el<HTMLTextAreaElement>("av-texto").value.trim();
+  if (!texto) return;
+  const sem = el<HTMLInputElement>("av-sem").checked, d = el<HTMLInputElement>("av-data").value;
+  const data = sem || !ehISO(d) ? "" : d;
+  const h = el<HTMLInputElement>("av-hora").value;
+  const novo: Aviso = { id: avEditando ? avEditando.id : novoId(), data, texto };
+  if (data && ehHora(h)) novo.hora = h;
+  if (avEditando) estado.avisos = estado.avisos.map((a) => (a.id === novo.id ? novo : a));
+  else estado.avisos = estado.avisos.concat(novo);
+  if (avFoto) { estado.fotos[novo.id] = avFoto; gravarFoto(novo.id, avFoto); }
+  else if (estado.fotos[novo.id]) { delete estado.fotos[novo.id]; apagarFoto(novo.id); }
+  avEditando = undefined; avFoto = null;
+  gravarAvisos(); pintarAvisos();
+});
+av.addEventListener("click", (e) => {
+  if (e.target === av) { fecharAvisos(); return; }
+  const vf = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
+  if (vf) { verFoto(vf.dataset.verFoto!); return; }
+  const b = (e.target as Element).closest<HTMLElement>("button");
+  if (!b) return;
+  if (b.dataset.avCancelar) { avEditando = undefined; avFoto = null; pintarAvisos(); }
+  else if (b.dataset.avSemFoto) { avFoto = null; manterRascunho = true; pintarAvisos(); }
+  else if (b.dataset.avEditar) {
+    avEditando = estado.avisos.find((a) => a.id === b.dataset.avEditar);
+    avFoto = avEditando ? estado.fotos[avEditando.id] || null : null;
+    pintarAvisos(); av.scrollTop = 0; el<HTMLTextAreaElement>("av-texto").focus();
+  } else if (b.dataset.avApagar) {
+    /* apagar pede um segundo toque, sem janela de confirmação */
+    if (!b.classList.contains("conf")) { b.classList.add("conf"); b.textContent = "Toque para apagar"; return; }
+    estado.avisos = estado.avisos.filter((a) => a.id !== b.dataset.avApagar);
+    if (estado.fotos[b.dataset.avApagar]) { delete estado.fotos[b.dataset.avApagar]; apagarFoto(b.dataset.avApagar); }
+    gravarAvisos(); pintarAvisos();
+  } else if (b.dataset.avCal) {
+    const a = estado.avisos.find((x) => x.id === b.dataset.avCal);
+    if (a) lembrarNoCalendario(a);
+  } else if (b.dataset.avBaixar) {
+    baixar(fazerCopia(estado.avisos, hojeISO(), estado.fotos), "application/json", "praesto-sum-avisos-" + hojeISO() + ".json");
+  }
+});
+
+/* Balãozinho do aviso de hoje, ao abrir o app: some sozinho ou no X (no X, só volta amanhã) */
+function balaoAviso(): void {
+  const hoje = hojeISO();
+  const txt = balaoAvisoTexto(estado.avisos, hoje, ler<string | null>(CHAVE_BALAO_AVISO, null));
+  if (!txt) return;
+  const b = document.createElement("div");
+  b.className = "instalar balao-aviso";
+  b.setAttribute("role", "status");
+  b.innerHTML = '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span>' +
+    '<div class="tx"><b>Avisos paroquiais</b><span></span></div><button type="button" class="inst-ok">Ver</button>' +
+    '<button type="button" class="inst-x" aria-label="Fechar"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
+  b.querySelector(".tx span")!.textContent = txt;
+  document.body.appendChild(b);
+  let relogio = 0;
+  const some = () => { clearTimeout(relogio); b.classList.remove("on"); setTimeout(() => b.remove(), 350); };
+  requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add("on")));
+  b.querySelector(".inst-x")!.addEventListener("click", () => { gravar(CHAVE_BALAO_AVISO, hoje); some(); });
+  b.querySelector(".inst-ok")!.addEventListener("click", () => { gravar(CHAVE_BALAO_AVISO, hoje); some(); abrirAvisos(); });
+  relogio = window.setTimeout(some, 15000);
+}
+setTimeout(balaoAviso, 1200);
 
 /* ---------- Caixa do calendário ---------- */
 function pintarCaixa(): void {

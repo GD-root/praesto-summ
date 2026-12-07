@@ -469,3 +469,60 @@ details.seq .figbox{border-top:1px solid var(--line);padding:12px 10px 14px;disp
 .instalar .inst-x{flex:none;width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .instalar .inst-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 @media (prefers-reduced-motion:reduce){.instalar{transition:none}}
+
+/* ---------- Avisos e anotações ---------- */
+.av-btn{position:fixed;left:max(16px,calc(50% - 344px));bottom:calc(86px + env(safe-area-inset-bottom));z-index:30;width:64px;height:64px;border-radius:50%;border:1px solid color-mix(in srgb,var(--rubrica) 45%,transparent);background:color-mix(in srgb,var(--surface) 70%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);color:var(--rubrica);box-shadow:0 8px 20px #0000002e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit}
+.av-btn svg{width:24px;height:24px}
+.av-btn span{font-size:10.5px;font-weight:700;letter-spacing:.02em}
+.av-btn i{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--rubrica);color:var(--bg);font:800 11.5px/20px var(--body);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.av-btn i[hidden]{display:none}
+.av-btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.aviso-dia{display:flex;gap:10px;align-items:flex-start;width:100%;margin:0 0 12px;padding:11px 14px;text-align:left;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--rubrica) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--rubrica) 45%,transparent);border-left:5px solid var(--rubrica);border-radius:14px;cursor:pointer}
+.aviso-dia svg{flex:none;margin-top:2px;color:var(--rubrica)}
+.aviso-dia .txt{display:flex;flex-direction:column;gap:3px;font-size:14.5px;line-height:1.35}
+.aviso-dia b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--rubrica)}
+.av-form{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.av-rot{font-weight:700;font-size:14px}
+.av-form textarea{font:inherit;font-size:16px;line-height:1.4;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical;min-height:84px}
+.av-form textarea:focus,.av-form input[type=date]:focus{outline:2px solid var(--rubrica);outline-offset:1px}
+.av-linha{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.av-linha input[type=date]{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.av-linha input[type=date]:disabled{opacity:.45}
+.av-sem{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.av-lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.av-item{padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--rubrica);border-radius:10px;background:var(--surface)}
+.av-lista.velho .av-item{opacity:.6;border-left-color:var(--line)}
+.av-data{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--rubrica)}
+.av-item p{margin:3px 0 6px;white-space:pre-wrap;word-break:break-word}
+.av-acoes{display:flex;gap:6px;justify-content:flex-end}
+.av-bt{font:inherit;font-size:13px;font-weight:700;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--muted);cursor:pointer}
+.av-bt.conf{border-color:#b3261e;color:#fff;background:#b3261e}
+.av-vazio{margin-top:14px!important}
+.av-copia{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.av-copia p{flex-basis:100%;margin:0;font-size:13px;color:var(--muted)}
+.av-copia .btn{font-size:14px;padding:8px 12px}
+.av-copia .btn:disabled{opacity:.5}
+.av-msg{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:var(--rubrica-soft);font-size:14px;font-weight:600}
+.av-hora{justify-content:flex-start}
+.av-hora label{font-size:14px;color:var(--muted)}
+.av-hora input{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.av-hora input:disabled{opacity:.45}
+.av-acoes{flex-wrap:wrap}
+.av-bt.cal{display:inline-flex;align-items:center;gap:5px;color:var(--rubrica);border-color:color-mix(in srgb,var(--rubrica) 45%,transparent)}
+.av-dica{margin-top:12px!important;font-size:13px}
+.balao-aviso .ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rubrica) 18%,transparent);color:var(--rubrica)}
+.balao-aviso .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.av-acoes{justify-content:flex-start}
+.av-acoes{gap:5px}.av-bt{font-size:12.5px;padding:5px 9px}
+/* fotos dos avisos */
+.av-foto-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.av-prev{display:block;flex-basis:100%;max-height:180px;width:auto;max-width:100%;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.av-bt.foto{display:inline-flex;align-items:center;gap:6px;color:var(--rubrica);border-color:color-mix(in srgb,var(--rubrica) 45%,transparent)}
+.av-mini{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin:2px 0 8px;cursor:zoom-in}
+.ad-item{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.ad-foto{flex:none;width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.foto-v{padding:0;border:0;background:transparent;max-width:100vw;max-height:100vh;width:100%;height:100%;display:none;place-items:center}
+.foto-v[open]{display:grid}
+.foto-v::backdrop{background:rgba(0,0,0,.88)}
+.foto-v img{max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);object-fit:contain;border-radius:8px}
+.foto-v .glos-x{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;color:#fff;background:rgba(0,0,0,.4)}
