@@ -251,6 +251,7 @@ av.addEventListener("submit", (e) => {
   const h = el<HTMLInputElement>("av-hora").value;
   const novo: Aviso = { id: avEditando ? avEditando.id : novoId(), data, texto };
   if (data && ehHora(h)) novo.hora = h;
+  if (avEditando && avEditando.feito) novo.feito = true;
   if (avEditando) estado.avisos = estado.avisos.map((a) => (a.id === novo.id ? novo : a));
   else estado.avisos = estado.avisos.concat(novo);
   if (avFoto) { estado.fotos[novo.id] = avFoto; gravarFoto(novo.id, avFoto); }
@@ -264,6 +265,17 @@ av.addEventListener("click", (e) => {
   if (vf) { verFoto(vf.dataset.verFoto!); return; }
   const b = (e.target as Element).closest<HTMLElement>("button");
   if (!b) return;
+  if (b.dataset.avConcluir || b.dataset.avReabrir) {
+    const id = b.dataset.avConcluir || b.dataset.avReabrir, feito = !!b.dataset.avConcluir;
+    estado.avisos = estado.avisos.map((a) => {
+      if (a.id !== id) return a;
+      const x: Aviso = { ...a };
+      if (feito) x.feito = true; else delete x.feito;
+      return x;
+    });
+    gravarAvisos(); pintarAvisos();
+    return;
+  }
   if (b.dataset.avCancelar) { avEditando = undefined; avFoto = null; pintarAvisos(); }
   else if (b.dataset.avSemFoto) { avFoto = null; manterRascunho = true; pintarAvisos(); }
   else if (b.dataset.avEditar) {

@@ -526,3 +526,10 @@ details.seq .figbox{border-top:1px solid var(--line);padding:12px 10px 14px;disp
 .foto-v::backdrop{background:rgba(0,0,0,.88)}
 .foto-v img{max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);object-fit:contain;border-radius:8px}
 .foto-v .glos-x{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;color:#fff;background:rgba(0,0,0,.4)}
+/* avisos concluídos */
+.av-bt.ok{display:inline-flex;align-items:center;gap:4px;color:#2f7a4a;border-color:color-mix(in srgb,#2f7a4a 45%,transparent)}
+@media (prefers-color-scheme:dark){.av-bt.ok{color:#7fcf9b;border-color:color-mix(in srgb,#7fcf9b 45%,transparent)}}
+:root[data-theme="dark"] .av-bt.ok{color:#7fcf9b;border-color:color-mix(in srgb,#7fcf9b 45%,transparent)}
+.av-feitos{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.av-feitos summary{cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.av-lista.feito .av-item p{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
