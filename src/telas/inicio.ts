@@ -20,7 +20,7 @@ export function viewInicio(): string {
   const pct = e[1] ? Math.round((e[0] / e[1]) * 100) : 0;
   const pronto = e[0] === e[1];
   const missa = r.semMissa ? r.pagina : r.modo === "m" && r.santo ? r.santo.pagina : r.pagina;
-  return ORNATO + avisoDiaHTML(estado.avisos, isoDe(dt), hojeISO()) + '<div class="bento">' +
+  return ORNATO + avisoDiaHTML(estado.avisos, isoDe(dt), hojeISO(), estado.fotos) + '<div class="bento">' +
     '<a class="tile lg' + (pronto ? " ok" : "") + '" href="#objetos"><span class="anel" style="--p:' + pct + '%"><i>' + e[0] + "/" + e[1] + '</i></span><span class="txt"><b>Preparação do altar</b><small>' +
       (pronto ? "Tudo pronto" : e[0] + " de " + e[1] + " itens essenciais marcados") + "<br>" + L.length + (L.length === 1 ? " lembrete" : " lembretes") + " do dia</small></span>" + CHEV + "</a>" +
     '<a class="tile" href="#roteiro"><span class="ic">' + ICONE_LIVRO + "</span><b>Missal</b>" +

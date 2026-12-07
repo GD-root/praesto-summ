@@ -60,8 +60,27 @@ export function lerCopia(txt: string): Aviso[] | null {
   }
 }
 
-export function fazerCopia(lista: Aviso[], hoje: string): string {
-  return JSON.stringify({ app: "praesto-sum", tipo: "avisos", gerado: hoje, avisos: lista }, null, 1);
+export function fazerCopia(lista: Aviso[], hoje: string, fotos: Record<string, string> = {}): string {
+  const f: Record<string, string> = {};
+  for (const a of lista) if (ehFoto(fotos[a.id])) f[a.id] = fotos[a.id];
+  return JSON.stringify({ app: "praesto-sum", tipo: "avisos", gerado: hoje, avisos: lista, fotos: f }, null, 1);
+}
+
+export function ehFoto(v: unknown): v is string {
+  return typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+}
+/** Fotos de uma cópia de segurança (só as válidas). */
+export function lerFotosCopia(txt: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  try {
+    const j = JSON.parse(txt) as { app?: string; fotos?: Record<string, unknown> };
+    if (j.app !== "praesto-sum" || !j.fotos || typeof j.fotos !== "object") return out;
+    for (const k of Object.keys(j.fotos)) if (ehFoto(j.fotos[k])) out[k] = j.fotos[k] as string;
+  } catch { /* cópia sem fotos */ }
+  return out;
+}
+function miniatura(id: string, fotos: Record<string, string>, cls: string): string {
+  return ehFoto(fotos[id]) ? '<img class="' + cls + '" src="' + fotos[id] + '" alt="Foto do aviso: toque para ampliar" data-ver-foto="' + esc(id) + '">' : "";
 }
 
 /** Junta a cópia com o que já existe: o mesmo aviso (mesmo id) não se repete. */
@@ -125,18 +144,19 @@ export function balaoAvisoTexto(lista: Aviso[], hoje: string, fechadoEm: string 
 }
 
 const ICONE_SINO = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
+const ICONE_CAMERA = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const ICONE_AVISO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>';
 
 /** Caixa "Aviso para este dia" no início e na Preparação. Vazio se não houver. */
-export function avisoDiaHTML(lista: Aviso[], iso: string, hoje: string): string {
+export function avisoDiaHTML(lista: Aviso[], iso: string, _hoje: string, fotos: Record<string, string> = {}): string {
   const a = avisosDoDia(lista, iso);
   if (!a.length) return "";
   return '<button type="button" class="aviso-dia" data-avisos="1">' + ICONE_AVISO + '<span class="txt"><b>Avisos paroquiais</b>' +
-    a.map((x) => "<span>" + esc(x.texto) + "</span>").join("") + "</span></button>";
+    a.map((x) => '<span class="ad-item"><span>' + esc(x.texto) + "</span>" + miniatura(x.id, fotos, "ad-foto") + "</span>").join("") + "</span></button>";
 }
 
 /** Conteúdo da janela: formulário e lista. */
-export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: string, editando?: Aviso): string {
+export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: string, editando?: Aviso, fotos: Record<string, string> = {}, fotoForm: string | null = null): string {
   const e = editando;
   const semData = e ? !e.data : false;
   let h = '<form class="av-form" id="av-form">' +
@@ -144,12 +164,15 @@ export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: strin
     '<textarea id="av-texto" rows="3" maxlength="2000" required placeholder="Ex.: o padre pediu a caldeirinha com água benta para a aspersão.">' + (e ? esc(e.texto) : "") + "</textarea>" +
     '<div class="av-linha"><input type="date" id="av-data" aria-label="Para qual dia" value="' + (semData ? "" : e ? e.data : dataPadrao) + '"' + (semData ? " disabled" : "") + ">" +
     '<label class="av-sem"><input type="checkbox" id="av-sem"' + (semData ? " checked" : "") + "> Sem data</label></div>" +
+    '<div class="av-foto-form">' + (ehFoto(fotoForm) ? '<img src="' + fotoForm + '" alt="Foto escolhida" class="av-prev">' +
+      '<button type="button" class="av-bt" data-av-sem-foto="1">Remover foto</button>' : "") +
+      '<label class="av-bt foto">' + ICONE_CAMERA + (ehFoto(fotoForm) ? "Trocar foto" : "Adicionar foto") + '<input type="file" accept="image/*" data-av-foto="1" hidden></label></div>' +
     '<div class="av-linha av-hora"><label for="av-hora">Lembrar às</label><input type="time" id="av-hora" value="' + (e && ehHora(e.hora) ? e.hora : HORA_PADRAO) + '"' + (semData ? " disabled" : "") + "></div>" +
     '<div class="av-linha">' + (e ? '<button type="button" class="btn" data-av-cancelar="1">Cancelar</button>' : "") +
     '<button type="submit" class="btn pri">' + (e ? "Salvar alteração" : "Salvar") + "</button></div></form>";
   const s = separar(lista, hoje);
   const bloco = (titulo: string, xs: Aviso[], cls = "") => xs.length ? '<p class="eyebrow">' + titulo + '</p><div class="av-lista' + cls + '">' + xs.map((a) =>
-    '<div class="av-item">' + (a.data ? '<span class="av-data">' + esc(rotuloAviso(a.data, hoje)) + "</span>" : "") + "<p>" + esc(a.texto) + '</p><span class="av-acoes">' +
+    '<div class="av-item">' + (a.data ? '<span class="av-data">' + esc(rotuloAviso(a.data, hoje)) + "</span>" : "") + "<p>" + esc(a.texto) + "</p>" + miniatura(a.id, fotos, "av-mini") + '<span class="av-acoes">' +
     (a.data && a.data >= hoje ? '<button type="button" class="av-bt cal" data-av-cal="' + esc(a.id) + '">' + ICONE_SINO + "Lembrar às " + esc(ehHora(a.hora) ? a.hora : HORA_PADRAO) + "</button>" : "") +
     '<button type="button" class="av-bt" data-av-editar="' + esc(a.id) + '">Editar</button>' +
     '<button type="button" class="av-bt" data-av-apagar="' + esc(a.id) + '">Apagar</button></span></div>').join("") + "</div>" : "";

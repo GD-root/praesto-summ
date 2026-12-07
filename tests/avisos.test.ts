@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { balaoAvisoTexto, icsDoAviso, linkGoogleAgenda, avisoDiaHTML, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, rotuloAviso, separar, type Aviso } from "../src/avisos";
+import { medidas } from "../src/fotos";
+import { ehFoto, lerFotosCopia, balaoAvisoTexto, icsDoAviso, linkGoogleAgenda, avisoDiaHTML, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, rotuloAviso, separar, type Aviso } from "../src/avisos";
 
 const L: Aviso[] = [
   { id: "a", data: "2026-12-13", texto: "O padre pediu a caldeirinha para a aspersão." },
@@ -73,5 +74,31 @@ describe("avisos e anotações", () => {
     const c = lerCopia(fazerCopia([{ id: "h", data: "2026-12-13", texto: "t", hora: "19:00" }, { id: "i", data: "2026-12-13", texto: "t", hora: "99:99" } as Aviso], "x"))!;
     expect(c[0].hora).toBe("19:00");
     expect("hora" in c[1]).toBe(false);
+  });
+  it("fotos: reduz mantendo a proporção", () => {
+    expect(medidas(4032, 3024)).toEqual([1280, 960]);
+    expect(medidas(3024, 4032)).toEqual([960, 1280]);
+    expect(medidas(800, 600)).toEqual([800, 600]);
+  });
+  it("fotos: miniatura no aviso do dia e na lista, e a escolhida no formulário", () => {
+    const F = { a: "data:image/jpeg;base64,AAAA", b: "javascript:alert(1)" };
+    expect(ehFoto(F.a)).toBe(true);
+    expect(ehFoto(F.b)).toBe(false);
+    const dia = avisoDiaHTML(L, "2026-12-13", "2026-12-07", F);
+    expect(dia).toContain('class="ad-foto" src="data:image/jpeg;base64,AAAA"');
+    expect(dia).toContain('data-ver-foto="a"');
+    const j = janelaAvisosHTML(L, "2026-12-07", "2026-12-07", undefined, F);
+    expect(j).toContain('class="av-mini"');
+    expect(j).not.toContain("javascript:");
+    expect(j).toContain("Adicionar foto");
+    const ed = janelaAvisosHTML(L, "2026-12-07", "2026-12-07", L[0], F, F.a);
+    expect(ed).toContain('class="av-prev"');
+    expect(ed).toContain("Trocar foto");
+  });
+  it("fotos: vão e voltam na cópia de segurança", () => {
+    const txt = fazerCopia(L, "2026-12-07", { a: "data:image/jpeg;base64,QUJD", zz: "data:image/jpeg;base64,QUJD" });
+    expect(lerFotosCopia(txt)).toEqual({ a: "data:image/jpeg;base64,QUJD" });
+    expect(lerFotosCopia(fazerCopia(L, "x"))).toEqual({});
+    expect(lerFotosCopia("{")).toEqual({});
   });
 });

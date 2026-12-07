@@ -10,8 +10,9 @@ import { MIN } from "./telas/ministerios";
 import { deISO, ehISO, hojeISO, isoDe, mais } from "./liturgia/datas";
 import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
-import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisosDoDia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
+import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
 import { ehIOS } from "./instalar";
+import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -141,6 +142,9 @@ glosBusca.addEventListener("input", glosLista);
 /* ---------- Avisos e anotações (botão redondo à esquerda, em todas as telas) ---------- */
 const avBtn = el<HTMLButtonElement>("av-btn"), avNum = el<HTMLElement>("av-num"), av = el<HTMLDialogElement>("av"), avCorpo = el<HTMLElement>("av-corpo");
 let avEditando: Aviso | undefined;
+/** foto do formulário: a que está sendo escolhida, ou null */
+let avFoto: string | null = null;
+lerFotos().then((f) => { estado.fotos = f; if (Object.keys(f).length) { render(); if (av.open) pintarAvisos(); } });
 
 /** número no botão: avisos do dia que está sendo preparado */
 function contarAvisos(): void {
@@ -156,10 +160,20 @@ function gravarAvisos(): void {
   render();
 }
 function pintarAvisos(): void {
-  avCorpo.innerHTML = janelaAvisosHTML(estado.avisos, hojeISO(), estado.calSel || hojeISO(), avEditando);
+  /* guarda o que já foi digitado ao repintar (ex.: depois de escolher a foto) */
+  const tx = document.getElementById("av-texto") as HTMLTextAreaElement | null;
+  const rasc = tx ? { t: tx.value, d: el<HTMLInputElement>("av-data").value, s: el<HTMLInputElement>("av-sem").checked, h: el<HTMLInputElement>("av-hora").value } : null;
+  avCorpo.innerHTML = janelaAvisosHTML(estado.avisos, hojeISO(), estado.calSel || hojeISO(), avEditando, estado.fotos, avFoto);
+  if (rasc && manterRascunho) {
+    el<HTMLTextAreaElement>("av-texto").value = rasc.t; el<HTMLInputElement>("av-data").value = rasc.d;
+    el<HTMLInputElement>("av-sem").checked = rasc.s; el<HTMLInputElement>("av-hora").value = rasc.h;
+    el<HTMLInputElement>("av-data").disabled = rasc.s; el<HTMLInputElement>("av-hora").disabled = rasc.s;
+  }
+  manterRascunho = false;
 }
+let manterRascunho = false;
 function abrirAvisos(): void {
-  avEditando = undefined;
+  avEditando = undefined; avFoto = null;
   pintarAvisos();
   av.showModal();
   history.pushState({ av: 1 }, "");
@@ -171,7 +185,19 @@ window.addEventListener("popstate", () => { if (av.open && !(history.state && hi
 avBtn.addEventListener("click", abrirAvisos);
 el<HTMLButtonElement>("av-x").addEventListener("click", fecharAvisos);
 av.addEventListener("cancel", (e) => { e.preventDefault(); fecharAvisos(); });
-view.addEventListener("click", (e) => { if ((e.target as Element).closest("[data-avisos]")) abrirAvisos(); });
+view.addEventListener("click", (e) => {
+  const f = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
+  if (f) { e.stopPropagation(); verFoto(f.dataset.verFoto!); return; }
+  if ((e.target as Element).closest("[data-avisos]")) abrirAvisos();
+});
+/* foto em tela cheia */
+const fotoV = el<HTMLDialogElement>("foto-v");
+function verFoto(id: string): void {
+  if (!estado.fotos[id]) return;
+  el<HTMLImageElement>("foto-v-img").src = estado.fotos[id];
+  fotoV.showModal();
+}
+fotoV.addEventListener("click", () => fotoV.close());
 av.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.id === "av-sem") {
@@ -179,11 +205,17 @@ av.addEventListener("change", (e) => {
     d.disabled = t.checked; el<HTMLInputElement>("av-hora").disabled = t.checked;
     if (!t.checked && !d.value) d.value = estado.calSel || hojeISO();
   }
+  if (t.dataset.avFoto && t.files && t.files[0]) {
+    reduzirFoto(t.files[0]).then((d) => { avFoto = d; manterRascunho = true; pintarAvisos(); })
+      .catch(() => alertaAv("Não foi possível abrir essa foto. Tente outra."));
+  }
   if (t.dataset.avTrazer && t.files && t.files[0]) {
     t.files[0].text().then((txt) => {
       const c = lerCopia(txt);
       if (!c) { alertaAv("Esse arquivo não é uma cópia dos avisos do Praesto Sum."); return; }
-      const antes = estado.avisos.length;
+      const antes = estado.avisos.length, ids = new Set(estado.avisos.map((a) => a.id));
+      const fs = lerFotosCopia(txt);
+      for (const a of c) if (!ids.has(a.id) && fs[a.id]) { estado.fotos[a.id] = fs[a.id]; gravarFoto(a.id, fs[a.id]); }
       estado.avisos = juntar(estado.avisos, c);
       gravarAvisos(); pintarAvisos();
       alertaAv((estado.avisos.length - antes) + " anotação(ões) trazida(s) da cópia.");
@@ -221,27 +253,34 @@ av.addEventListener("submit", (e) => {
   if (data && ehHora(h)) novo.hora = h;
   if (avEditando) estado.avisos = estado.avisos.map((a) => (a.id === novo.id ? novo : a));
   else estado.avisos = estado.avisos.concat(novo);
-  avEditando = undefined;
+  if (avFoto) { estado.fotos[novo.id] = avFoto; gravarFoto(novo.id, avFoto); }
+  else if (estado.fotos[novo.id]) { delete estado.fotos[novo.id]; apagarFoto(novo.id); }
+  avEditando = undefined; avFoto = null;
   gravarAvisos(); pintarAvisos();
 });
 av.addEventListener("click", (e) => {
   if (e.target === av) { fecharAvisos(); return; }
+  const vf = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
+  if (vf) { verFoto(vf.dataset.verFoto!); return; }
   const b = (e.target as Element).closest<HTMLElement>("button");
   if (!b) return;
-  if (b.dataset.avCancelar) { avEditando = undefined; pintarAvisos(); }
+  if (b.dataset.avCancelar) { avEditando = undefined; avFoto = null; pintarAvisos(); }
+  else if (b.dataset.avSemFoto) { avFoto = null; manterRascunho = true; pintarAvisos(); }
   else if (b.dataset.avEditar) {
     avEditando = estado.avisos.find((a) => a.id === b.dataset.avEditar);
+    avFoto = avEditando ? estado.fotos[avEditando.id] || null : null;
     pintarAvisos(); av.scrollTop = 0; el<HTMLTextAreaElement>("av-texto").focus();
   } else if (b.dataset.avApagar) {
     /* apagar pede um segundo toque, sem janela de confirmação */
     if (!b.classList.contains("conf")) { b.classList.add("conf"); b.textContent = "Toque para apagar"; return; }
     estado.avisos = estado.avisos.filter((a) => a.id !== b.dataset.avApagar);
+    if (estado.fotos[b.dataset.avApagar]) { delete estado.fotos[b.dataset.avApagar]; apagarFoto(b.dataset.avApagar); }
     gravarAvisos(); pintarAvisos();
   } else if (b.dataset.avCal) {
     const a = estado.avisos.find((x) => x.id === b.dataset.avCal);
     if (a) lembrarNoCalendario(a);
   } else if (b.dataset.avBaixar) {
-    baixar(fazerCopia(estado.avisos, hojeISO()), "application/json", "praesto-sum-avisos-" + hojeISO() + ".json");
+    baixar(fazerCopia(estado.avisos, hojeISO(), estado.fotos), "application/json", "praesto-sum-avisos-" + hojeISO() + ".json");
   }
 });
 

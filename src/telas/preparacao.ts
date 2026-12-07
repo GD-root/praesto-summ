@@ -62,7 +62,7 @@ export function viewObjetos(): string {
   const dt = dataSel(), r = diaLiturgico(dt), e = essenciais(), L = lembretes(r, dt);
   let h = '<p class="lead">Confira o que precisa estar pronto antes da Missa. Marque cada item conforme for arrumando; os marcados com “se for usar” não contam para o “pronto”. As marcações ficam guardadas neste aparelho.</p>';
   h += '<div class="prog' + (e[0] === e[1] ? " ok" : "") + '"><div><b>' + (e[0] === e[1] ? "Altar preparado" : e[0] + " de " + e[1] + " itens essenciais") + "</b>" + "<span>" + (e[0] === e[1] ? "Tudo conferido" : e[0] ? "Faltam " + (e[1] - e[0]) : "Marque conforme for arrumando") + "</span>" + '</div><button type="button" class="btn" data-limpar="1">Desmarcar tudo</button></div>';
-  h += avisoDiaHTML(estado.avisos, isoDe(dt), hojeISO());
+  h += avisoDiaHTML(estado.avisos, isoDe(dt), hojeISO(), estado.fotos);
   h += '<div class="aviso"><b>Lembretes para ' + (estado.calSel === hojeISO() ? "hoje" : "esta data") + "</b>" + L.map((x) => "<p>" + esc(x) + "</p>").join("") + "</div>";
   OBJ.forEach((g) => {
     const f = g.itens.filter((it) => estado.marcados[it.id]).length;

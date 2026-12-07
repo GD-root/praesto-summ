@@ -51,6 +51,8 @@ export const estado = {
   marcados: ler<Record<string, 1>>(CHAVE_OBJETOS, {}),
   /** avisos e anotações da equipe (só neste aparelho) */
   avisos: ler<Aviso[]>(CHAVE_AVISOS, []),
+  /** fotos dos avisos (carregadas do banco do navegador ao abrir) */
+  fotos: {} as Record<string, string>,
   corpo: carregarCorpo(),
   /** "Qual é a sequência correta?" aberto na Preparação */
   seqCalice: false,
