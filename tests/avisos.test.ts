@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { avisoDiaHTML, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, rotuloAviso, separar, type Aviso } from "../src/avisos";
+import { balaoAvisoTexto, icsDoAviso, linkGoogleAgenda, avisoDiaHTML, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, rotuloAviso, separar, type Aviso } from "../src/avisos";
 
 const L: Aviso[] = [
   { id: "a", data: "2026-12-13", texto: "O padre pediu a caldeirinha para a aspersão." },
@@ -44,5 +44,34 @@ describe("avisos e anotações", () => {
     expect(h).toContain("Já passaram");
     expect(janelaAvisosHTML([], "2026-12-07", "2026-12-07")).toContain("Nenhuma anotação ainda");
     expect(janelaAvisosHTML(L, "2026-12-07", "2026-12-07", L[1])).toContain("Salvar alteração");
+  });
+  it("calendário: arquivo .ics com alarme na hora escolhida", () => {
+    const a: Aviso = { id: "a1", data: "2026-12-13", texto: "Caldeirinha; água benta, aspersório\nfalar com o padre", hora: "18:30" };
+    const ics = icsDoAviso(a, "20261207T120000Z");
+    expect(ics).toContain("DTSTART:20261213T183000\r\n");
+    expect(ics).toContain("DTEND:20261213T190000\r\n");
+    expect(ics).toContain("TRIGGER:PT0M");
+    expect(ics).toContain("Caldeirinha\\; água benta\\, aspersório\\nfalar com o padre");
+    expect(ics.split("\r\n").every((l) => l.length <= 75)).toBe(true);
+    expect(icsDoAviso({ ...a, hora: undefined }, "x")).toContain("DTSTART:20261213T080000");
+    expect(icsDoAviso({ ...a, hora: "23:50" }, "x")).toContain("DTEND:20261213T235900");
+  });
+  it("calendário: link do Google Agenda", () => {
+    const u = linkGoogleAgenda({ id: "a", data: "2026-12-13", texto: "Caldeirinha", hora: "07:15" });
+    expect(u).toContain("action=TEMPLATE");
+    expect(u).toContain("dates=20261213T071500/20261213T074500");
+    expect(u).toContain("text=Praesto%20Sum%3A%20Caldeirinha");
+  });
+  it("balão do aviso de hoje", () => {
+    expect(balaoAvisoTexto(L, "2026-12-13", null)).toBe("O padre pediu a caldeirinha para a aspersão.");
+    expect(balaoAvisoTexto(L, "2026-12-13", "2026-12-13")).toBe("");
+    expect(balaoAvisoTexto(L, "2026-12-12", null)).toBe("");
+    const dois = L.concat({ id: "z", data: "2026-12-13", texto: "Outro" });
+    expect(balaoAvisoTexto(dois, "2026-12-13", "2026-12-12")).toContain("2 avisos para hoje");
+  });
+  it("cópia guarda a hora do lembrete", () => {
+    const c = lerCopia(fazerCopia([{ id: "h", data: "2026-12-13", texto: "t", hora: "19:00" }, { id: "i", data: "2026-12-13", texto: "t", hora: "99:99" } as Aviso], "x"))!;
+    expect(c[0].hora).toBe("19:00");
+    expect("hora" in c[1]).toBe(false);
   });
 });

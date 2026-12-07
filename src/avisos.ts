@@ -10,6 +10,13 @@ export interface Aviso {
   /** AAAA-MM-DD, ou "" para anotação geral */
   data: string;
   texto: string;
+  /** "HH:MM": hora do lembrete no calendário (sem hora = 08:00) */
+  hora?: string;
+}
+
+export const HORA_PADRAO = "08:00";
+export function ehHora(v: unknown): v is string {
+  return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 }
 
 export function novoId(): string {
@@ -43,7 +50,11 @@ export function lerCopia(txt: string): Aviso[] | null {
     if (j.app !== "praesto-sum" || !Array.isArray(j.avisos)) return null;
     const ok = j.avisos.filter((a): a is Aviso => !!a && typeof (a as Aviso).id === "string" && typeof (a as Aviso).texto === "string" &&
       typeof (a as Aviso).data === "string" && ((a as Aviso).data === "" || ehISO((a as Aviso).data)));
-    return ok.map((a) => ({ id: a.id, data: a.data, texto: a.texto.slice(0, 2000) }));
+    return ok.map((a) => {
+      const x: Aviso = { id: a.id, data: a.data, texto: a.texto.slice(0, 2000) };
+      if (ehHora(a.hora)) x.hora = a.hora;
+      return x;
+    });
   } catch {
     return null;
   }
@@ -59,6 +70,61 @@ export function juntar(atual: Aviso[], copia: Aviso[]): Aviso[] {
   return atual.concat(copia.filter((a) => !ids.has(a.id)));
 }
 
+/* ---------- Lembrete no calendário do celular ---------- */
+function tituloEvento(a: Aviso): string {
+  const t = a.texto.replace(/\s+/g, " ").trim();
+  return "Praesto Sum: " + (t.length > 60 ? t.slice(0, 57).trimEnd() + "…" : t);
+}
+/** "2026-12-13" + "08:00" → ["20261213T080000", "20261213T083000"] (hora local, 30 min) */
+function intervalo(a: Aviso): [string, string] {
+  const h = ehHora(a.hora) ? a.hora : HORA_PADRAO;
+  const d = a.data.replace(/-/g, "");
+  const [hh, mm] = h.split(":").map(Number);
+  const fim = hh * 60 + mm + 30;
+  const p = (n: number) => String(n).padStart(2, "0");
+  const fimTxt = fim >= 1440 ? d + "T235900" : d + "T" + p(Math.floor(fim / 60)) + p(fim % 60) + "00";
+  return [d + "T" + p(hh) + p(mm) + "00", fimTxt];
+}
+function escICS(s: string): string {
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+/** quebra as linhas longas, como pede o formato do calendário (máx. 75 caracteres) */
+function dobrar(l: string): string {
+  const out: string[] = [];
+  let r = l;
+  while (r.length > 74) { out.push(r.slice(0, 74)); r = " " + r.slice(74); }
+  out.push(r);
+  return out.join("\r\n");
+}
+/** Arquivo .ics com alarme na hora do lembrete (iPhone, Mac e outros calendários). */
+export function icsDoAviso(a: Aviso, carimbo: string): string {
+  const [ini, fim] = intervalo(a);
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Praesto Sum//Avisos//PT", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    "UID:" + a.id + "@praesto-sum", "DTSTAMP:" + carimbo, "DTSTART:" + ini, "DTEND:" + fim,
+    "SUMMARY:" + escICS(tituloEvento(a)), "DESCRIPTION:" + escICS(a.texto),
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + escICS(tituloEvento(a)), "TRIGGER:PT0M", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].map(dobrar).join("\r\n") + "\r\n";
+}
+/** Link que abre o Google Agenda com o evento preenchido (Android e computador). */
+export function linkGoogleAgenda(a: Aviso): string {
+  const [ini, fim] = intervalo(a);
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(tituloEvento(a)) +
+    "&dates=" + ini + "/" + fim + "&details=" + encodeURIComponent(a.texto);
+}
+
+/* ---------- Balão do aviso ao abrir o app ---------- */
+export const CHAVE_BALAO_AVISO = "praesto-avisos-balao";
+/** Texto do balão: o aviso de hoje (ou quantos são). Vazio se não houver ou se já foi fechado hoje. */
+export function balaoAvisoTexto(lista: Aviso[], hoje: string, fechadoEm: string | null): string {
+  if (fechadoEm === hoje) return "";
+  const a = avisosDoDia(lista, hoje);
+  if (!a.length) return "";
+  if (a.length > 1) return a.length + " avisos para hoje. Toque em Ver para conferir.";
+  const t = a[0].texto.replace(/\s+/g, " ").trim();
+  return t.length > 110 ? t.slice(0, 107).trimEnd() + "…" : t;
+}
+
+const ICONE_SINO = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
 const ICONE_AVISO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>';
 
 /** Caixa "Aviso para este dia" no início e na Preparação. Vazio se não houver. */
@@ -78,15 +144,18 @@ export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: strin
     '<textarea id="av-texto" rows="3" maxlength="2000" required placeholder="Ex.: o padre pediu a caldeirinha com água benta para a aspersão.">' + (e ? esc(e.texto) : "") + "</textarea>" +
     '<div class="av-linha"><input type="date" id="av-data" aria-label="Para qual dia" value="' + (semData ? "" : e ? e.data : dataPadrao) + '"' + (semData ? " disabled" : "") + ">" +
     '<label class="av-sem"><input type="checkbox" id="av-sem"' + (semData ? " checked" : "") + "> Sem data</label></div>" +
+    '<div class="av-linha av-hora"><label for="av-hora">Lembrar às</label><input type="time" id="av-hora" value="' + (e && ehHora(e.hora) ? e.hora : HORA_PADRAO) + '"' + (semData ? " disabled" : "") + "></div>" +
     '<div class="av-linha">' + (e ? '<button type="button" class="btn" data-av-cancelar="1">Cancelar</button>' : "") +
     '<button type="submit" class="btn pri">' + (e ? "Salvar alteração" : "Salvar") + "</button></div></form>";
   const s = separar(lista, hoje);
   const bloco = (titulo: string, xs: Aviso[], cls = "") => xs.length ? '<p class="eyebrow">' + titulo + '</p><div class="av-lista' + cls + '">' + xs.map((a) =>
     '<div class="av-item">' + (a.data ? '<span class="av-data">' + esc(rotuloAviso(a.data, hoje)) + "</span>" : "") + "<p>" + esc(a.texto) + '</p><span class="av-acoes">' +
+    (a.data && a.data >= hoje ? '<button type="button" class="av-bt cal" data-av-cal="' + esc(a.id) + '">' + ICONE_SINO + "Lembrar às " + esc(ehHora(a.hora) ? a.hora : HORA_PADRAO) + "</button>" : "") +
     '<button type="button" class="av-bt" data-av-editar="' + esc(a.id) + '">Editar</button>' +
     '<button type="button" class="av-bt" data-av-apagar="' + esc(a.id) + '">Apagar</button></span></div>').join("") + "</div>" : "";
   if (!lista.length) h += '<p class="lead av-vazio">Nenhuma anotação ainda. O aviso de um dia aparece no início e na Preparação quando esse dia chegar.</p>';
   h += bloco("Próximos", s.proximos) + bloco("Anotações gerais", s.gerais) + bloco("Já passaram", s.passados, " velho");
+  if (s.proximos.length) h += '<p class="lead av-dica">“Lembrar às” coloca o aviso no calendário do celular, que toca o alarme na hora mesmo com o app fechado.</p>';
   h += '<div class="av-copia"><p>As anotações ficam só neste aparelho. Para levar a outro celular, guarde uma cópia.</p>' +
     '<button type="button" class="btn" data-av-baixar="1"' + (lista.length ? "" : " disabled") + '>Guardar cópia</button>' +
     '<label class="btn">Trazer cópia<input type="file" accept="application/json,.json" data-av-trazer="1" hidden></label></div>';
