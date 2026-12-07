@@ -10,6 +10,7 @@ import { MIN } from "./telas/ministerios";
 import { deISO, ehISO, hojeISO, isoDe, mais } from "./liturgia/datas";
 import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
+import { CHAVE_AVISOS, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, novoId, type Aviso } from "./avisos";
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -51,6 +52,7 @@ function render(): void {
   topoEsq.setAttribute("aria-label", t === "inicio" ? "Sobre o aplicativo" : "Voltar ao início");
   barra.hidden = !noMissal;
   glosBtn.hidden = t !== "objetos";
+  contarAvisos();
   glosDica.hidden = glosBtn.hidden || glosVisto;
   barraMissal.hidden = !noMissal;
   limpar.hidden = !q;
@@ -134,6 +136,94 @@ glos.addEventListener("click", (e) => {
   if (b) { glosFicha(b.dataset.glos!); history.pushState({ glos: 2, id: b.dataset.glos }, ""); }
 });
 glosBusca.addEventListener("input", glosLista);
+
+/* ---------- Avisos e anotações (botão redondo à esquerda, em todas as telas) ---------- */
+const avBtn = el<HTMLButtonElement>("av-btn"), avNum = el<HTMLElement>("av-num"), av = el<HTMLDialogElement>("av"), avCorpo = el<HTMLElement>("av-corpo");
+let avEditando: Aviso | undefined;
+
+/** número no botão: avisos do dia que está sendo preparado */
+function contarAvisos(): void {
+  const n = avisosDoDia(estado.avisos, estado.calSel || hojeISO()).length;
+  avNum.hidden = !n;
+  avNum.textContent = String(n);
+  avBtn.setAttribute("aria-label", "Avisos e anotações" + (n ? ", " + n + (n > 1 ? " avisos" : " aviso") + " para este dia" : ""));
+}
+function gravarAvisos(): void {
+  gravar(CHAVE_AVISOS, estado.avisos);
+  /* pede ao aparelho para não apagar o que o app guardou */
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* sem suporte */ }
+  render();
+}
+function pintarAvisos(): void {
+  avCorpo.innerHTML = janelaAvisosHTML(estado.avisos, hojeISO(), estado.calSel || hojeISO(), avEditando);
+}
+function abrirAvisos(): void {
+  avEditando = undefined;
+  pintarAvisos();
+  av.showModal();
+  history.pushState({ av: 1 }, "");
+}
+function fecharAvisos(): void {
+  if (history.state && history.state.av) history.back(); else av.close();
+}
+window.addEventListener("popstate", () => { if (av.open && !(history.state && history.state.av)) av.close(); });
+avBtn.addEventListener("click", abrirAvisos);
+el<HTMLButtonElement>("av-x").addEventListener("click", fecharAvisos);
+av.addEventListener("cancel", (e) => { e.preventDefault(); fecharAvisos(); });
+view.addEventListener("click", (e) => { if ((e.target as Element).closest("[data-avisos]")) abrirAvisos(); });
+av.addEventListener("change", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.id === "av-sem") { const d = el<HTMLInputElement>("av-data"); d.disabled = t.checked; if (!t.checked && !d.value) d.value = estado.calSel || hojeISO(); }
+  if (t.dataset.avTrazer && t.files && t.files[0]) {
+    t.files[0].text().then((txt) => {
+      const c = lerCopia(txt);
+      if (!c) { alertaAv("Esse arquivo não é uma cópia dos avisos do Praesto Sum."); return; }
+      const antes = estado.avisos.length;
+      estado.avisos = juntar(estado.avisos, c);
+      gravarAvisos(); pintarAvisos();
+      alertaAv((estado.avisos.length - antes) + " anotação(ões) trazida(s) da cópia.");
+    }).catch(() => alertaAv("Não foi possível ler o arquivo."));
+  }
+});
+function alertaAv(msg: string): void {
+  const p = document.createElement("p");
+  p.className = "av-msg"; p.setAttribute("role", "status"); p.textContent = msg;
+  avCorpo.prepend(p);
+}
+av.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const texto = el<HTMLTextAreaElement>("av-texto").value.trim();
+  if (!texto) return;
+  const sem = el<HTMLInputElement>("av-sem").checked, d = el<HTMLInputElement>("av-data").value;
+  const data = sem || !ehISO(d) ? "" : d;
+  if (avEditando) {
+    const id = avEditando.id;
+    estado.avisos = estado.avisos.map((a) => (a.id === id ? { id, data, texto } : a));
+  } else estado.avisos = estado.avisos.concat({ id: novoId(), data, texto });
+  avEditando = undefined;
+  gravarAvisos(); pintarAvisos();
+});
+av.addEventListener("click", (e) => {
+  if (e.target === av) { fecharAvisos(); return; }
+  const b = (e.target as Element).closest<HTMLElement>("button");
+  if (!b) return;
+  if (b.dataset.avCancelar) { avEditando = undefined; pintarAvisos(); }
+  else if (b.dataset.avEditar) {
+    avEditando = estado.avisos.find((a) => a.id === b.dataset.avEditar);
+    pintarAvisos(); av.scrollTop = 0; el<HTMLTextAreaElement>("av-texto").focus();
+  } else if (b.dataset.avApagar) {
+    /* apagar pede um segundo toque, sem janela de confirmação */
+    if (!b.classList.contains("conf")) { b.classList.add("conf"); b.textContent = "Toque para apagar"; return; }
+    estado.avisos = estado.avisos.filter((a) => a.id !== b.dataset.avApagar);
+    gravarAvisos(); pintarAvisos();
+  } else if (b.dataset.avBaixar) {
+    const url = URL.createObjectURL(new Blob([fazerCopia(estado.avisos, hojeISO())], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "praesto-sum-avisos-" + hojeISO() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+});
 
 /* ---------- Caixa do calendário ---------- */
 function pintarCaixa(): void {

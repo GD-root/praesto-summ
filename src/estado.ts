@@ -1,6 +1,7 @@
 /* O que o aplicativo lembra enquanto está aberto, e o que fica guardado no aparelho.
    As chaves do localStorage são as mesmas da versão anterior, para ninguém perder as marcações. */
 import { D, ehISO, hojeISO } from "./liturgia/datas";
+import { CHAVE_AVISOS, type Aviso } from "./avisos";
 
 export function ler<T>(k: string, def: T): T {
   try {
@@ -48,6 +49,8 @@ export const estado = {
   /** número aberto na aba IGMR */
   igmrSel: 0,
   marcados: ler<Record<string, 1>>(CHAVE_OBJETOS, {}),
+  /** avisos e anotações da equipe (só neste aparelho) */
+  avisos: ler<Aviso[]>(CHAVE_AVISOS, []),
   corpo: carregarCorpo(),
   /** "Qual é a sequência correta?" aberto na Preparação */
   seqCalice: false,
