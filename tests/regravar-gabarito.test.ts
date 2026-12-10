@@ -18,7 +18,7 @@ it.skipIf(!process.env.REGRAVAR)("regrava inicio, objetos, roteiro e corpo", asy
   for (const iso of Object.keys(g).filter((k) => /^\d{4}-/.test(k))) {
     estado.calSel = iso; estado.seguirHoje = false;
     for (const [nome, f] of Object.entries(telas)) if (nome in g[iso]) g[iso][nome] = f();
-    /* nomes compridos ganharam letra menor (20/11/2026) */
+    /* nomes compridos ganharam letra menor (20/11/2026); aviso de direitos no fim do início (10/12/2026) */
     g[iso].quadro = quadroDia();
     estado.modalSel = iso; g[iso].caixa = caixaHTML();
   }

@@ -533,3 +533,6 @@ details.seq .figbox{border-top:1px solid var(--line);padding:12px 10px 14px;disp
 .av-feitos{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .av-feitos summary{cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .av-lista.feito .av-item p{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+
+/* aviso de direitos no fim da tela inicial */
+.direitos{font-size:12px;opacity:.65;margin:10px 0 0;text-align:center;letter-spacing:.02em}

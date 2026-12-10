@@ -76,3 +76,7 @@ Abra uma vez com internet; depois disso o app abre sem sinal.
 - A IGMR é a da 3ª edição típica (2002), na tradução portuguesa para o Brasil.
 - As letras vêm do Google Fonts e ficam guardadas depois da primeira abertura com internet. Sem elas o app usa
   as letras do próprio celular e funciona do mesmo jeito.
+
+## Direitos
+
+© 2026 GD-root. Todos os direitos reservados. Veja o arquivo [LICENSE](LICENSE): o código está visível, mas não é livre para copiar, republicar ou usar comercialmente.
