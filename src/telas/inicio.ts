@@ -32,5 +32,5 @@ export function viewInicio(): string {
     '<a class="ponte" href="' + VERITAS + '" target="_blank" rel="noopener"><img src="veritas.png" alt="" width="52" height="52"><span class="txt"><b>Dedicou um tempo hoje a conhecer a fé?</b><small>Abrir o Veritas in Caritate</small></span>' + CHEV + "</a>" +
     /* São Carlo Acutis: medalhão e uma frase dele */
     '<figure class="acutis"><span class="medalhao"><img src="carlo-acutis.png" alt="São Carlo Acutis" width="96" height="130"></span><blockquote>“Estando diante de Jesus Eucaristia, nos tornamos santos.”</blockquote><figcaption>São Carlo Acutis</figcaption></figure>' +
-    '<div class="sobre"><p class="verso">“Servi ao Senhor com alegria.”</p><p class="ref">Salmo 100(99),2</p><p>Feito para ajudar quem dedica a vida ao serviço do altar e ama a Santa Liturgia.</p><p class="ass">GD</p></div>';
+    '<div class="sobre"><p class="verso">“Servi ao Senhor com alegria.”</p><p class="ref">Salmo 100(99),2</p><p>Feito para ajudar quem dedica a vida ao serviço do altar e ama a Santa Liturgia.</p><p class="ass">GD</p><p class="direitos">© 2026 GD-root · Todos os direitos reservados</p></div>';
 }
