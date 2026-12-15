@@ -31,6 +31,8 @@ export interface ConfigAssistente {
   app: string;
   /** nome do assistente (ex.: "Ajuda do Céu") */
   nome: string;
+  /** frase embaixo do nome, no topo da conversa */
+  subtitulo: string;
   /** imagem redonda do assistente, em public/ */
   rosto: string;
   /** primeira mensagem; padrão "Salve Maria! Como posso te ajudar?..." */
@@ -185,7 +187,7 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
   dlg.className = "ast";
   dlg.setAttribute("aria-labelledby", "ast-tit");
   dlg.innerHTML =
-    `<div class="ast-top"><img src="${ROSTO}" alt="" width="40" height="40"><div><h2 id="ast-tit">${esc(cfg.nome)}</h2><small>Respostas com o conteúdo do ${esc(cfg.app)}</small></div>` +
+    `<div class="ast-top"><img src="${ROSTO}" alt="" width="40" height="40"><div><h2 id="ast-tit">${esc(cfg.nome)}</h2><small>${esc(cfg.subtitulo)}</small></div>` +
     '<button type="button" class="ast-x" aria-label="Fechar">×</button></div>' +
     '<div class="ast-msgs" role="log" aria-live="polite"></div>' +
     `<form class="ast-form"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Escreva sua dúvida ou uma palavra…" aria-label="Sua dúvida"><button type="submit" aria-label="Enviar">${ENVIAR}</button></form>`;
