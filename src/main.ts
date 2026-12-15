@@ -12,6 +12,8 @@ import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
 import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
 import { ehIOS } from "./instalar";
+import { montarAssistente } from "./assistente";
+import { CONFIG_PRAESTO } from "./assistente-praesto";
 import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
 
 function el<T extends HTMLElement>(id: string): T {
@@ -54,6 +56,8 @@ function render(): void {
   topoEsq.setAttribute("aria-label", t === "inicio" ? "Sobre o aplicativo" : "Voltar ao início");
   barra.hidden = !noMissal;
   glosBtn.hidden = t !== "objetos";
+  /* na Preparação o canto é do botão dos objetos; a Ajuda do Céu some só ali */
+  document.body.dataset.tela = t;
   contarAvisos();
   glosDica.hidden = glosBtn.hidden || glosVisto;
   barraMissal.hidden = !noMissal;
@@ -80,8 +84,11 @@ function manter(): void {
   window.scrollTo(0, y);
 }
 
+/** busca pedida pela Ajuda do Céu ("ver todos os resultados"), aplicada depois de trocar de tela */
+let buscaPendente = "";
 window.addEventListener("hashchange", () => {
-  busca.value = "";
+  busca.value = buscaPendente;
+  buscaPendente = "";
   render();
   /* ao abrir um número da IGMR, o cartão dele aparece logo abaixo da barra */
   const aberto = document.getElementById("igmr-aberto");
@@ -435,6 +442,21 @@ view.addEventListener("click", (e) => {
     }
   }
 });
+
+/* ---------- Ajuda do Céu (chat guiado com o conteúdo do app) ---------- */
+const ast = montarAssistente({
+  ...CONFIG_PRAESTO,
+  aoAgir(acao) {
+    if (acao.startsWith("glos:")) abrirGlos(acao.slice(5));
+    else if (acao.startsWith("busca:")) {
+      if (location.hash !== "#roteiro") { buscaPendente = acao.slice(6); location.hash = "roteiro"; }
+      else { busca.value = acao.slice(6); render(); }
+      window.scrollTo(0, 0);
+    }
+  },
+});
+/* a IGMR e o índice do Missal chegam depois: quando chegarem, o assistente passa a procurar neles também */
+ast.botao.addEventListener("click", () => { if (!dadosGrandesProntos()) carregarDadosGrandes().then(ast.renovar).catch(() => {}); });
 
 render();
 
