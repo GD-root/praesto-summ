@@ -61,7 +61,9 @@ function especial(_q: string, n: string): Resposta | null {
 export const CONFIG_PRAESTO: ConfigAssistente = {
   app: "Praesto Sum",
   nome: "Ajuda do Céu",
+  subtitulo: "Sua ajuda do céu chegou!",
   rosto: "carlo-rosto.png",
+  despedida: "Que bom que ajudei! Que Deus te abençoe e bom serviço no altar. Como dizia São Carlo Acutis: <i>“A Eucaristia é a minha autoestrada para o céu.”</i>",
   chips: ["Qual é a liturgia de hoje?", "O que é a âmbula?", "Como preparar o cálice?", "Bênção solene", "Prefácio do Advento", "Oração Eucarística II"],
   temas: ["Liturgia de hoje", "Turíbulo", "Galhetas", "Bênçãos", "Prefácios", "Santos", "Cerimoniário"],
   indice,

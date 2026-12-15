@@ -21,6 +21,8 @@ export interface Achado {
 export interface Resposta {
   texto: string;
   achados?: Achado[];
+  /** frase depois dos cartões */
+  depois?: string;
   chips?: string[];
 }
 
@@ -29,8 +31,14 @@ export interface ConfigAssistente {
   app: string;
   /** nome do assistente (ex.: "Ajuda do Céu") */
   nome: string;
+  /** frase embaixo do nome, no topo da conversa */
+  subtitulo: string;
   /** imagem redonda do assistente, em public/ */
   rosto: string;
+  /** primeira mensagem; padrão "Salve Maria! Como posso te ajudar?..." */
+  saudacao?: string;
+  /** despedida, quando a pessoa agradece ou diz que achou */
+  despedida: string;
   /** perguntas prontas mostradas depois da saudação */
   chips: string[];
   /** temas sugeridos quando nada é encontrado */
@@ -179,7 +187,7 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
   dlg.className = "ast";
   dlg.setAttribute("aria-labelledby", "ast-tit");
   dlg.innerHTML =
-    `<div class="ast-top"><img src="${ROSTO}" alt="" width="40" height="40"><div><h2 id="ast-tit">${esc(cfg.nome)}</h2><small>Respostas com o conteúdo do ${esc(cfg.app)}</small></div>` +
+    `<div class="ast-top"><img src="${ROSTO}" alt="" width="40" height="40"><div><h2 id="ast-tit">${esc(cfg.nome)}</h2><small>${esc(cfg.subtitulo)}</small></div>` +
     '<button type="button" class="ast-x" aria-label="Fechar">×</button></div>' +
     '<div class="ast-msgs" role="log" aria-live="polite"></div>' +
     `<form class="ast-form"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Escreva sua dúvida ou uma palavra…" aria-label="Sua dúvida"><button type="submit" aria-label="Enviar">${ENVIAR}</button></form>`;
@@ -209,7 +217,8 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
     const el = document.createElement("div");
     el.className = "ast-msg bot";
     el.innerHTML = `<img src="${ROSTO}" alt="" width="30" height="30"><div class="ast-bal"><p>${r.texto}</p>` +
-      (r.achados && r.achados.length ? '<div class="ast-cards">' + r.achados.map(cartao).join("") + "</div>" : "") + chipsHTML(r.chips || []) + "</div>";
+      (r.achados && r.achados.length ? '<div class="ast-cards">' + r.achados.map(cartao).join("") + "</div>" : "") +
+      (r.depois ? `<p class="ast-depois">${r.depois}</p>` : "") + chipsHTML(r.chips || []) + "</div>";
     msgs.append(el);
     /* a resposta aparece a partir do começo, para ler de cima para baixo */
     const antes = el.previousElementSibling as HTMLElement | null;
@@ -232,7 +241,9 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
       return { texto: "Salve Maria! Estou aqui para ajudar. Sobre o que você quer saber?", chips: cfg.chips };
     if (/^(quero ver outros temas|outros temas|temas|menu|ajuda|opcoes|o que voce sabe)$/.test(n))
       return { texto: "Posso ajudar com estes assuntos. Toque num deles ou escreva sua dúvida:", chips: [...cfg.chips, ...cfg.temas] };
-    if (AGRADECE.test(n)) return { texto: "De nada! Que Deus te abençoe. Se surgir outra dúvida, é só perguntar." };
+    if (AGRADECE.test(n) || /^sim( era isso)?$/.test(n)) return { texto: cfg.despedida };
+    if (/^nao( era isso)?$/.test(n))
+      return { texto: "Tudo bem! Tente escrever com outras palavras, ou veja se algum destes temas ajuda:", chips: cfg.temas };
     const esp = cfg.especial && cfg.especial(q, n);
     if (esp) return esp;
     const r = procurar(q);
@@ -241,7 +252,11 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
       const rot = `Ver todos os ${r.length} resultados ›`;
       const mais = !alvo ? "" : alvo.startsWith("#") ? ` <a class="ast-todos" href="${esc(alvo)}">${rot}</a>` : ` <button type="button" class="ast-todos" data-acao="${esc(alvo)}">${rot}</button>`;
       return {
-        texto: (r.length === 1 ? "Encontrei isto no app:" : `Encontrei ${r.length > MAX ? "várias coisas" : r.length + " coisas"}. As mais próximas da sua pergunta:`) + mais,
+        texto: r.length === 1 ? "Encontrei o que você procura!" + mais
+          : r.length <= MAX ? "Encontrei isto para você:" + mais
+          : "Separei para você as respostas mais próximas da sua pergunta:" + mais,
+        depois: "Era isso que você procurava?",
+        chips: ["Sim, era isso!", "Não era isso"],
         achados: r.slice(0, MAX),
       };
     }
@@ -249,11 +264,11 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
     if (p.length) {
       const sugestao = palavras(q).map((w) => p.find((x) => distancia(w, x) <= 2) || w).join(" ");
       const achouSugestao = procurar(sugestao).length > 0;
-      if (achouSugestao) return { texto: "Não encontrei exatamente isso. Você quis dizer:", chips: [sugestao] };
+      if (achouSugestao) return { texto: "Não encontrei exatamente isso. Você quis dizer…", chips: [sugestao, "Não era isso"] };
     }
     const perto = termos(q).length >= 2 ? procurar(q, true) : [];
     if (perto.length)
-      return { texto: "Não encontrei tudo isso junto, mas estes assuntos são parecidos:", achados: perto.slice(0, MAX), chips: ["Quero ver outros temas"] };
+      return { texto: "Não encontrei exatamente isso, mas talvez seja um destes:", achados: perto.slice(0, MAX), depois: "Era isso que você procurava?", chips: ["Sim, era isso!", "Não era isso"] };
     return {
       texto: "Não encontrei isso no app. Tente com outras palavras, ou veja se algum destes temas ajuda:",
       chips: cfg.temas,
@@ -276,7 +291,7 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
 
   function abrir(): void {
     if (!msgs.childElementCount)
-      dizer({ texto: "Salve Maria! Como posso te ajudar? Escreva sua dúvida ou toque numa das perguntas abaixo.", chips: cfg.chips });
+      dizer({ texto: cfg.saudacao || "Salve Maria! Como posso te ajudar? Escreva sua dúvida ou toque numa das perguntas abaixo.", chips: cfg.chips });
     dlg.showModal();
     if (matchMedia("(pointer: fine)").matches) campo.focus();
   }

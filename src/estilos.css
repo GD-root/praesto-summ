@@ -588,3 +588,6 @@ details.seq .figbox{border-top:1px solid var(--line);padding:12px 10px 14px;disp
 @media (max-width:600px){.ast{width:100%;max-width:100%;height:calc(100% - 28px);margin:auto 0 0;border-radius:24px 24px 0 0}}
 :root{--ast-fundo:var(--surface);--ast-cartao:var(--surface2);--ast-acento:var(--rubrica);--ast-sobre-acento:var(--bg);--ast-texto:var(--ink);--ast-linha:var(--line);--ast-suave:var(--muted)}
 body[data-tela="objetos"] .ast-btn{display:none}
+.ast-depois{margin:10px 0 0!important;font-weight:600}
+/* título e frase do chat sempre centralizados (o rosto e o X têm a mesma largura, então o meio fica certo) */
+.ast-top div,.ast-top h2,.ast-top small{text-align:center}
