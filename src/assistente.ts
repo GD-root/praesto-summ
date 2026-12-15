@@ -23,6 +23,8 @@ export interface Resposta {
   achados?: Achado[];
   /** frase depois dos cartões */
   depois?: string;
+  /** true na despedida: a janela fecha sozinha logo depois */
+  fim?: boolean;
   chips?: string[];
 }
 
@@ -241,7 +243,7 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
       return { texto: "Salve Maria! Estou aqui para ajudar. Sobre o que você quer saber?", chips: cfg.chips };
     if (/^(quero ver outros temas|outros temas|temas|menu|ajuda|opcoes|o que voce sabe)$/.test(n))
       return { texto: "Posso ajudar com estes assuntos. Toque num deles ou escreva sua dúvida:", chips: [...cfg.chips, ...cfg.temas] };
-    if (AGRADECE.test(n) || /^sim( era isso)?$/.test(n)) return { texto: cfg.despedida };
+    if (AGRADECE.test(n) || /^sim( era isso)?$/.test(n)) return { texto: cfg.despedida, fim: true };
     if (/^nao( era isso)?$/.test(n))
       return { texto: "Tudo bem! Tente escrever com outras palavras, ou veja se algum destes temas ajuda:", chips: cfg.temas };
     const esp = cfg.especial && cfg.especial(q, n);
@@ -275,18 +277,24 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
     };
   }
 
+  /** Responde e, se for a despedida, fecha a janela depois de dar tempo de ler. */
+  function concluir(r: Resposta): void {
+    dizer(r);
+    if (r.fim) { campo.disabled = true; setTimeout(() => dlg.close(), 3200); }
+  }
+
   function perguntar(q: string): void {
     const t = q.trim();
-    if (!t) return;
+    if (!t || campo.disabled) return;
     pessoa(t);
     campo.value = "";
-    if (!devagar) { dizer(responder(t)); return; }
+    if (!devagar) { concluir(responder(t)); return; }
     const dig = document.createElement("div");
     dig.className = "ast-msg bot";
     dig.innerHTML = `<img src="${ROSTO}" alt="" width="30" height="30"><div class="ast-bal ast-dig" aria-label="Digitando"><i></i><i></i><i></i></div>`;
     msgs.append(dig);
     rolar();
-    setTimeout(() => { dig.remove(); dizer(responder(t)); }, 450);
+    setTimeout(() => { dig.remove(); concluir(responder(t)); }, 450);
   }
 
   function abrir(): void {
@@ -297,6 +305,8 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
   }
 
   botao.addEventListener("click", abrir);
+  /* toda vez que a janela fecha, a conversa recomeça do zero na próxima vez (nada fica guardado) */
+  dlg.addEventListener("close", () => { msgs.innerHTML = ""; campo.value = ""; campo.disabled = false; });
   dlg.querySelector(".ast-x")!.addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => {
     const alvo = e.target as HTMLElement;
