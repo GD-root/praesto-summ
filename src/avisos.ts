@@ -30,6 +30,46 @@ export function avisosDoDia(lista: Aviso[], iso: string): Aviso[] {
   return lista.filter((a) => a.data === iso && !a.feito);
 }
 
+/** Avisos ainda não concluídos, do mais urgente ao menos urgente: atrasados, hoje, próximos e, por fim, as anotações sem data. */
+export function pendentes(lista: Aviso[]): Aviso[] {
+  const abertos = lista.filter((a) => !a.feito);
+  const comData = abertos.filter((a) => a.data).sort((a, b) => a.data.localeCompare(b.data) || (a.hora || "").localeCompare(b.hora || ""));
+  return comData.concat(abertos.filter((a) => !a.data));
+}
+
+/** Situação de um aviso aberto, para o destaque: atrasado, hoje, amanhã, próximo ou sem data. */
+export function situacao(a: Aviso, hoje: string): "atrasado" | "hoje" | "amanha" | "proximo" | "geral" {
+  if (!a.data) return "geral";
+  if (a.data < hoje) return "atrasado";
+  if (a.data === hoje) return "hoje";
+  const d = deISO(hoje);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return a.data === d.toISOString().slice(0, 10) ? "amanha" : "proximo";
+}
+
+/** Rótulo curto do aviso fixado no alto. */
+export function rotuloFixo(a: Aviso, hoje: string): string {
+  const s = situacao(a, hoje);
+  const h = a.hora && ehHora(a.hora) ? " às " + a.hora : "";
+  if (s === "atrasado") return "Pendente desde " + dataMedia(deISO(a.data)).replace(/^[^,]+, /, "");
+  if (s === "hoje") return "Hoje" + h;
+  if (s === "amanha") return "Amanhã" + h;
+  if (s === "proximo") return rotuloAviso(a.data, hoje);
+  return "Anotação";
+}
+
+/** Aviso fixado no alto de todas as telas, enquanto houver algum pendente. Vazio se não houver. */
+export function avisoFixoHTML(lista: Aviso[], hoje: string, fotos: Record<string, string> = {}): string {
+  const p = pendentes(lista);
+  if (!p.length) return "";
+  const a = p[0], s = situacao(a, hoje), resto = p.length - 1;
+  return '<button type="button" class="av-fixo ' + s + '" data-avisos="1" aria-haspopup="dialog" aria-label="Aviso pendente: ' + esc(a.texto.slice(0, 120)) +
+    (resto ? ". Há mais " + resto + (resto > 1 ? " avisos pendentes" : " aviso pendente") : "") + '. Toque para abrir os avisos">' +
+    '<span class="af-topo">' + ICONE_SINO + '<b>' + esc(rotuloFixo(a, hoje)) + "</b>" + (resto ? '<i class="af-mais">+' + resto + "</i>" : "") + "</span>" +
+    '<span class="af-texto">' + esc(a.texto.replace(/\s+/g, " ").trim()) + "</span>" + miniatura(a.id, fotos, "af-foto") +
+    '<small class="af-dica">Toque para ver, concluir ou acrescentar um aviso</small></button>';
+}
+
 /** Próximos (do mais perto ao mais longe), gerais e os que já passaram (do mais recente). */
 export function separar(lista: Aviso[], hoje: string): { proximos: Aviso[]; gerais: Aviso[]; passados: Aviso[]; feitos: Aviso[] } {
   const abertos = lista.filter((a) => !a.feito);
@@ -177,15 +217,29 @@ export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: strin
     '<div class="av-linha">' + (e ? '<button type="button" class="btn" data-av-cancelar="1">Cancelar</button>' : "") +
     '<button type="submit" class="btn pri">' + (e ? "Salvar alteração" : "Salvar") + "</button></div></form>";
   const s = separar(lista, hoje);
+  /* o aviso que está fixado no alto da tela ganha a marcação mais forte */
+  const fixo = pendentes(lista)[0];
+  const marca = (a: Aviso): string => {
+    if (a.feito) return "";
+    const st = situacao(a, hoje);
+    return (a === fixo ? " fixo" : "") + (st === "atrasado" || st === "hoje" || st === "amanha" ? " forte " + st : "");
+  };
+  const selo = (a: Aviso): string => {
+    if (a.feito) return "";
+    const st = situacao(a, hoje);
+    const t = a === fixo ? "No alto da tela" : st === "atrasado" ? "Pendente" : st === "hoje" ? "Hoje" : st === "amanha" ? "Amanhã" : "";
+    return t ? '<span class="av-selo">' + t + "</span>" : "";
+  };
   const bloco = (titulo: string, xs: Aviso[], cls = "") => xs.length ? (titulo ? '<p class="eyebrow">' + titulo + "</p>" : "") + '<div class="av-lista' + cls + '">' + xs.map((a) =>
-    '<div class="av-item">' + (a.data ? '<span class="av-data">' + esc(rotuloAviso(a.data, hoje)) + "</span>" : "") + "<p>" + esc(a.texto) + "</p>" + miniatura(a.id, fotos, "av-mini") + '<span class="av-acoes">' +
+    '<div class="av-item' + marca(a) + '">' + selo(a) + (a.data ? '<span class="av-data">' + esc(rotuloAviso(a.data, hoje)) + "</span>" : "") + "<p>" + esc(a.texto) + "</p>" + miniatura(a.id, fotos, "av-mini") + '<span class="av-acoes">' +
     (a.feito ? '<button type="button" class="av-bt" data-av-reabrir="' + esc(a.id) + '">Reabrir</button>'
       : '<button type="button" class="av-bt ok" data-av-concluir="' + esc(a.id) + '">' + ICONE_OK + "Concluído</button>") +
     (!a.feito && a.data && a.data >= hoje ? '<button type="button" class="av-bt cal" data-av-cal="' + esc(a.id) + '">' + ICONE_SINO + "Lembrar às " + esc(ehHora(a.hora) ? a.hora : HORA_PADRAO) + "</button>" : "") +
     '<button type="button" class="av-bt" data-av-editar="' + esc(a.id) + '">Editar</button>' +
     '<button type="button" class="av-bt" data-av-apagar="' + esc(a.id) + '">Apagar</button></span></div>').join("") + "</div>" : "";
-  if (!lista.length) h += '<p class="lead av-vazio">Nenhuma anotação ainda. O aviso de um dia aparece no início e na Preparação quando esse dia chegar.</p>';
-  h += bloco("Próximos", s.proximos) + bloco("Anotações gerais", s.gerais) + bloco("Já passaram", s.passados, " velho");
+  if (!lista.length) h += '<p class="lead av-vazio">Nenhuma anotação ainda. Enquanto houver um aviso não concluído, ele fica no alto da tela.</p>';
+  /* os que já passaram sem ser concluídos continuam pendentes: vêm primeiro, em destaque */
+  h += bloco("Pendentes de dias anteriores", s.passados.slice().reverse()) + bloco("Próximos", s.proximos) + bloco("Anotações gerais", s.gerais);
   if (s.feitos.length) h += '<details class="av-feitos"><summary>Concluídos (' + s.feitos.length + ")</summary>" + bloco("", s.feitos, " velho feito") + "</details>";
   if (s.proximos.length) h += '<p class="lead av-dica">“Lembrar às” coloca o aviso no calendário do celular, que toca o alarme na hora mesmo com o app fechado.</p>';
   h += '<div class="av-copia"><p>As anotações ficam só neste aparelho. Para levar a outro celular, guarde uma cópia.</p>' +

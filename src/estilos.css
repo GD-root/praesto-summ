@@ -591,3 +591,30 @@ body[data-tela="objetos"] .ast-btn{display:none}
 .ast-depois{margin:10px 0 0!important;font-weight:600}
 /* título e frase do chat sempre centralizados (o rosto e o X têm a mesma largura, então o meio fica certo) */
 .ast-top div,.ast-top h2,.ast-top small{text-align:center}
+
+/* ---------- Aviso pendente fixado no alto (substitui o botão "Avisos" até ser concluído) ---------- */
+.av-fixo-caixa[hidden],.av-btn[hidden]{display:none}
+.av-fixo{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin-top:12px;padding:12px 16px 11px;text-align:center;font:inherit;color:var(--ink);cursor:pointer;
+  background:color-mix(in srgb,var(--rubrica) 16%,var(--surface));border:1.5px solid color-mix(in srgb,var(--rubrica) 60%,transparent);border-radius:18px;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--rubrica) 18%,transparent);animation:af-desce .35s ease-out}
+.av-fixo .af-topo{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--rubrica)}
+.av-fixo .af-topo svg{width:15px;height:15px}
+.av-fixo .af-mais{font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--rubrica);color:var(--bg);letter-spacing:0}
+.av-fixo .af-texto{font-size:15px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.av-fixo .af-foto{width:100%;max-height:120px;object-fit:cover;border-radius:10px;margin-top:4px;cursor:zoom-in}
+.av-fixo .af-dica{font-size:12px;color:var(--muted)}
+.av-fixo.atrasado,.av-fixo.hoje{border-width:2px;border-color:var(--rubrica);background:color-mix(in srgb,var(--rubrica) 24%,var(--surface))}
+.av-fixo.atrasado .af-topo{color:#b3261e}
+.av-fixo:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@keyframes af-desce{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.av-btn.volta{animation:av-volta .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes av-volta{from{opacity:0;transform:translateY(-60px) scale(.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.av-fixo,.av-btn.volta{animation:none}}
+/* na janela: o aviso fixado e os pendentes de hoje, amanhã ou atrasados ficam bem marcados */
+.av-item{position:relative}
+.av-item.forte{border-left-width:6px;background:color-mix(in srgb,var(--rubrica) 10%,var(--surface));border-color:color-mix(in srgb,var(--rubrica) 50%,transparent)}
+.av-item.forte.atrasado{border-left-color:#b3261e}
+.av-item.fixo{border:2px solid var(--rubrica);border-left-width:6px;background:color-mix(in srgb,var(--rubrica) 16%,var(--surface));box-shadow:0 6px 16px color-mix(in srgb,var(--rubrica) 18%,transparent)}
+.av-item.fixo p{font-weight:600}
+.av-selo{float:right;margin:0 0 4px 8px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--rubrica);color:var(--bg)}
+.av-item.atrasado .av-selo{background:#b3261e;color:#fff}

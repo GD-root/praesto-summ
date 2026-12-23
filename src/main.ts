@@ -10,7 +10,7 @@ import { MIN } from "./telas/ministerios";
 import { deISO, ehISO, hojeISO, isoDe, mais } from "./liturgia/datas";
 import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
-import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
+import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisoFixoHTML, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
 import { ehIOS } from "./instalar";
 import { montarAssistente } from "./assistente";
 import { CONFIG_PRAESTO } from "./assistente-praesto";
@@ -153,8 +153,28 @@ let avEditando: Aviso | undefined;
 let avFoto: string | null = null;
 lerFotos().then((f) => { estado.fotos = f; if (Object.keys(f).length) { render(); if (av.open) pintarAvisos(); } });
 
+/** Enquanto houver aviso não concluído, ele fica fixado no alto e o botão "Avisos" sai de cena;
+    quando o último é concluído, o aviso some do alto e o botão volta para o seu canto. */
+const avFixo = el<HTMLElement>("av-fixo");
+let avTinhaFixo: boolean | null = null;
+function fixarAviso(): void {
+  const h = avisoFixoHTML(estado.avisos, hojeISO(), estado.fotos);
+  avFixo.innerHTML = h;
+  avFixo.hidden = !h;
+  avBtn.hidden = !!h;
+  /* o botão volta com uma pequena animação quando o último aviso pendente é concluído */
+  if (avTinhaFixo === true && !h) { avBtn.classList.remove("volta"); void avBtn.offsetWidth; avBtn.classList.add("volta"); }
+  avTinhaFixo = !!h;
+}
+avFixo.addEventListener("click", (e) => {
+  const f = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
+  if (f) { e.stopPropagation(); verFoto(f.dataset.verFoto!); return; }
+  if ((e.target as Element).closest("[data-avisos]")) abrirAvisos();
+});
+
 /** número no botão: avisos do dia que está sendo preparado */
 function contarAvisos(): void {
+  fixarAviso();
   const n = avisosDoDia(estado.avisos, estado.calSel || hojeISO()).length;
   avNum.hidden = !n;
   avNum.textContent = String(n);
