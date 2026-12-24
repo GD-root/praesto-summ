@@ -24,7 +24,7 @@ export const CHAVE_CORPO = "missal-corpo";
 
 export type Corpo = Record<string, number>;
 
-const CORPO_PADRAO: Corpo = { coroinhas: 4, acolitos: 2, leitores: 1, conc: 0, cerim: 0, diacono: 0, incenso: 0, cruz: 1, tochas: 1, evang: 0 };
+export const CORPO_PADRAO: Corpo = { coroinhas: 4, acolitos: 2, leitores: 1, conc: 0, cerim: 0, diacono: 0, incenso: 0, cruz: 1, tochas: 1, evang: 0 };
 
 function carregarCorpo(): Corpo {
   const c: Corpo = ler<Corpo | null>(CHAVE_CORPO, null) || { ...CORPO_PADRAO };
@@ -48,6 +48,12 @@ export const estado = {
   mapaSel: 2,
   /** número aberto na aba IGMR */
   igmrSel: 0,
+  /** bênção aberta no Ritual de Bênçãos (-1 = lista) */
+  bencaoSel: -1,
+  /** forma escolhida da bênção aberta */
+  formaSel: 0,
+  /** parte aberta no Mapa do Ritual */
+  ritualMapa: 1,
   marcados: ler<Record<string, 1>>(CHAVE_OBJETOS, {}),
   /** avisos e anotações da equipe (só neste aparelho) */
   avisos: ler<Aviso[]>(CHAVE_AVISOS, []),

@@ -591,3 +591,96 @@ body[data-tela="objetos"] .ast-btn{display:none}
 .ast-depois{margin:10px 0 0!important;font-weight:600}
 /* título e frase do chat sempre centralizados (o rosto e o X têm a mesma largura, então o meio fica certo) */
 .ast-top div,.ast-top h2,.ast-top small{text-align:center}
+
+/* ---------- Aviso pendente fixado no alto (substitui o botão "Avisos" até ser concluído) ---------- */
+.av-fixo-caixa[hidden],.av-btn[hidden]{display:none}
+.av-fixo{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin-top:12px;padding:12px 16px 11px;text-align:center;font:inherit;color:var(--ink);cursor:pointer;
+  background:color-mix(in srgb,var(--rubrica) 16%,var(--surface));border:1.5px solid color-mix(in srgb,var(--rubrica) 60%,transparent);border-radius:18px;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--rubrica) 18%,transparent);animation:af-desce .35s ease-out}
+.av-fixo .af-topo{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--rubrica)}
+.av-fixo .af-topo svg{width:15px;height:15px}
+.av-fixo .af-mais{font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--rubrica);color:var(--bg);letter-spacing:0}
+.av-fixo .af-texto{font-size:15px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.av-fixo .af-foto{width:100%;max-height:120px;object-fit:cover;border-radius:10px;margin-top:4px;cursor:zoom-in}
+.av-fixo .af-dica{font-size:12px;color:var(--muted)}
+.av-fixo.atrasado,.av-fixo.hoje{border-width:2px;border-color:var(--rubrica);background:color-mix(in srgb,var(--rubrica) 24%,var(--surface))}
+.av-fixo.atrasado .af-topo{color:#b3261e}
+.av-fixo:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@keyframes af-desce{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.av-btn.volta{animation:av-volta .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes av-volta{from{opacity:0;transform:translateY(-60px) scale(.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.av-fixo,.av-btn.volta{animation:none}}
+/* na janela: o aviso fixado e os pendentes de hoje, amanhã ou atrasados ficam bem marcados */
+.av-item{position:relative}
+.av-item.forte{border-left-width:6px;background:color-mix(in srgb,var(--rubrica) 10%,var(--surface));border-color:color-mix(in srgb,var(--rubrica) 50%,transparent)}
+.av-item.forte.atrasado{border-left-color:#b3261e}
+.av-item.fixo{border:2px solid var(--rubrica);border-left-width:6px;background:color-mix(in srgb,var(--rubrica) 16%,var(--surface));box-shadow:0 6px 16px color-mix(in srgb,var(--rubrica) 18%,transparent)}
+.av-item.fixo p{font-weight:600}
+.av-selo{float:right;margin:0 0 4px 8px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--rubrica);color:var(--bg)}
+.av-item.atrasado .av-selo{background:#b3261e;color:#fff}
+
+/* ---------- Ritual de Bênçãos ---------- */
+/* livrinho vermelho, discreto, ao lado da busca do Missal: abre o Ritual; no Ritual, volta ao Missal */
+#missal-bar:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#missal-bar>nav{grid-column:1 / -1}
+.livro-ritual{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);opacity:.88}
+.livro-ritual:hover,.livro-ritual.on{opacity:1}
+.livro-ritual.on{border-color:color-mix(in srgb,#b3261e 55%,transparent);background:color-mix(in srgb,#b3261e 10%,var(--surface))}
+.livro-ritual span{position:relative;display:block;width:17px;height:22px;border-radius:2px 4px 4px 2px;background:linear-gradient(135deg,#c0322a,#7a1712);box-shadow:inset -2px 0 0 #f1e3c2}
+.livro-ritual span::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#5e100c;border-radius:2px 0 0 2px}
+.livro-ritual span::after{content:"";position:absolute;left:5px;top:6px;width:9px;height:9px;background:linear-gradient(#e2c283,#e2c283) 50% 0/2px 100% no-repeat,linear-gradient(#e2c283,#e2c283) 0 3px/100% 2px no-repeat}
+#tabs-ritual[hidden],#tabs-missal[hidden]{display:none}
+.rb-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sombra);padding:16px 18px;text-align:center}
+.rb-card .txt{flex:1}
+.rb-card .eyebrow{margin:0 0 4px}
+.rb-card h3{margin:0;font-family:var(--display);font-size:19px;line-height:1.25}
+.rb-card small{color:var(--muted);font-size:13px}
+.rb-card .pg{font-size:30px}
+.rb-prep{text-align:center}
+.rb-prep p{margin:0}
+.rb-formas{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px}
+.rb-formas button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.rb-formas button[aria-pressed="true"]{border-color:transparent;background:color-mix(in srgb,var(--rubrica) 18%,var(--surface));color:var(--rubrica)}
+.rb-n{display:block;margin-top:4px;font-size:12.5px;color:var(--rubrica)}
+.rb-voltar{text-align:center;margin:14px 0 0}
+.rb-voltar a{color:var(--rubrica);font-weight:700}
+
+/* ---------- Roteiro para imprimir ---------- */
+.ri-abrir{display:flex;flex-direction:column;gap:3px;width:100%;margin:16px 0 4px;padding:14px 16px;border-radius:18px;border:1px solid color-mix(in srgb,var(--rubrica) 40%,transparent);background:color-mix(in srgb,var(--rubrica) 9%,var(--surface));color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.ri-abrir b{font-size:15.5px;color:var(--rubrica)}
+.ri-abrir span{font-size:13px;color:var(--muted)}
+.ri-campo{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.ri-ops,.ri-cores{display:flex;flex-direction:column;gap:9px;margin:10px 0;font-size:15px}
+.ri-ops label,.ri-cores label{display:flex;align-items:center;gap:9px}
+.ri-ops small{color:var(--muted)}
+.ri-ops input[type=checkbox],.ri-cores input{width:19px;height:19px;accent-color:var(--rubrica)}
+.ri-num input{width:70px;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.ri-cores{flex-direction:row;justify-content:center;gap:18px}
+.ri .lead{text-align:center}
+.ri-sub{padding-left:28px}
+.ri-inicio{flex-direction:row;align-items:center;gap:12px;text-align:left;margin:14px 0 0}
+.ri-inicio .ri-ic{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--rubrica) 16%,var(--surface));color:var(--rubrica)}
+.ri-inicio .ri-tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.ri-inicio .chev{color:var(--muted)}
+.ri-ops label{align-items:flex-start}
+.ri-ops label>input{flex:none;margin:1px 0 0}
+.ri-ops label>span{display:flex;flex-direction:column;line-height:1.3}
+.ri-ops label small{font-size:13px;margin-top:2px}
+.ri-ops .ri-num{align-items:center}
+.ri-atencao{display:flex;flex-direction:column;gap:4px;margin:12px 0 6px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,#e0a030 14%,var(--surface));border:1px solid color-mix(in srgb,#e0a030 50%,transparent);text-align:center;font-size:14px;line-height:1.4}
+.ri-atencao b{color:#e0a030;font-size:14.5px}
+.ri-atencao a{color:var(--rubrica);font-weight:700}
+.ri-atencao small{color:var(--muted);font-size:12.5px}
+.ri-hora{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
+.ri-hora label{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:14.5px;line-height:1.3;cursor:pointer}
+.ri-hora label:has(input:checked){border-color:var(--rubrica);background:color-mix(in srgb,var(--rubrica) 12%,var(--surface))}
+.ri-hora input{flex:none;margin-top:2px;accent-color:var(--rubrica)}
+.ri-hora span{display:flex;flex-direction:column}
+.ri-hora small{color:var(--muted);font-size:12.5px;margin-top:2px}
+.ri-ops .av-rot{margin:0}
+.ri-sub2{padding-left:56px}
+.zerar{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0 0}
+.zerar small{color:var(--muted);font-size:12.5px}
+.zerar .btn.conf{border-color:#c0392b;color:#c0392b}
+.ri .av-rot{display:block;text-align:center}
+.ri .ri-campo{text-align:center;text-align-last:center}

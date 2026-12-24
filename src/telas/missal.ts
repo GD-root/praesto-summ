@@ -73,7 +73,7 @@ export function viewBencaos(): string {
         g.itens.map((it) => '<div class="item"><div class="txt"><div class="t">' + esc(it.titulo) + "</div>" + (it.quando ? '<div class="u">' + esc(it.quando) + "</div>" : "") + "</div>" + pg(it.paginas) + "</div>").join("") + "</div></details>";
     });
   });
-  h += '<div class="aviso"><b>O que não está no Missal.</b> As bênçãos de objetos em geral (terços, imagens, medalhas, casas, veículos, alimentos) e de pessoas fora da Missa ficam em outro livro, o Ritual de Bênçãos. O Missal só traz as bênçãos que acontecem dentro da Missa, listadas acima.</div>';
+  h += '<div class="aviso"><b>O que não está no Missal.</b> As bênçãos de objetos em geral (terços, imagens, medalhas, casas, veículos, alimentos) e de pessoas fora da Missa ficam em outro livro, o Ritual de Bênçãos. O Missal só traz as bênçãos que acontecem dentro da Missa, listadas acima. <a href="#ritual">Abrir o Ritual de Bênçãos</a></div>';
   return h;
 }
 

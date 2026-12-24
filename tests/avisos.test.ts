@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { medidas } from "../src/fotos";
-import { ehFoto, lerFotosCopia, balaoAvisoTexto, icsDoAviso, linkGoogleAgenda, avisoDiaHTML, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, rotuloAviso, separar, type Aviso } from "../src/avisos";
+import { avisoFixoHTML, pendentes, situacao, ehFoto, lerFotosCopia, balaoAvisoTexto, icsDoAviso, linkGoogleAgenda, avisoDiaHTML, avisosDoDia, fazerCopia, janelaAvisosHTML, juntar, lerCopia, rotuloAviso, separar, type Aviso } from "../src/avisos";
 
 const L: Aviso[] = [
   { id: "a", data: "2026-12-13", texto: "O padre pediu a caldeirinha para a aspersão." },
@@ -42,7 +42,7 @@ describe("avisos e anotações", () => {
     expect(h).toContain('value="2026-12-13"');
     expect(h).toContain("Próximos");
     expect(h).toContain("Anotações gerais");
-    expect(h).toContain("Já passaram");
+    expect(h).toContain("Pendentes de dias anteriores");
     expect(janelaAvisosHTML([], "2026-12-07", "2026-12-07")).toContain("Nenhuma anotação ainda");
     expect(janelaAvisosHTML(L, "2026-12-07", "2026-12-07", L[1])).toContain("Salvar alteração");
   });
@@ -115,5 +115,34 @@ describe("avisos e anotações", () => {
     expect(j).toContain('data-av-concluir="d"');
     expect(j).not.toContain('data-av-cal="a"');
     expect(lerCopia(fazerCopia(X, "x"))!.find((a) => a.id === "a")!.feito).toBe(true);
+  });
+});
+
+describe("aviso pendente fixado no alto", () => {
+  it("ordena do mais urgente: atrasado, hoje, próximos e depois as anotações sem data", () => {
+    expect(pendentes(L).map((a) => a.id)).toEqual(["c", "d", "a", "b"]);
+    expect(pendentes([{ ...L[0], feito: true }])).toEqual([]);
+  });
+  it("situação de cada aviso", () => {
+    expect(situacao(L[2], "2026-12-07")).toBe("atrasado");
+    expect(situacao(L[3], "2026-12-08")).toBe("hoje");
+    expect(situacao(L[3], "2026-12-07")).toBe("amanha");
+    expect(situacao(L[0], "2026-12-07")).toBe("proximo");
+    expect(situacao(L[1], "2026-12-07")).toBe("geral");
+  });
+  it("mostra o mais urgente e quantos faltam; some quando todos estão concluídos", () => {
+    const h = avisoFixoHTML(L, "2026-12-07");
+    expect(h).toContain("Missa com batizado.");
+    expect(h).toContain("Pendente desde");
+    expect(h).toContain("+3");
+    expect(h).toContain('data-avisos="1"');
+    expect(avisoFixoHTML(L.map((a) => ({ ...a, feito: true })), "2026-12-07")).toBe("");
+    expect(avisoFixoHTML([L[3]], "2026-12-08")).toContain("&lt;incenso&gt;");
+  });
+  it("na janela, o aviso fixado ganha a marcação mais forte", () => {
+    const j = janelaAvisosHTML(L, "2026-12-07", "2026-12-07");
+    expect(j).toContain('class="av-item fixo forte atrasado"');
+    expect(j).toContain("No alto da tela");
+    expect(j).toContain('class="av-item forte amanha"');
   });
 });
