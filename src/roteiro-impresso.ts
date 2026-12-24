@@ -273,11 +273,11 @@ export function formRoteiroHTML(p: PedidoRoteiro, ctx: Contexto): string {
     '<div class="ri-atencao"><b>Antes de gerar</b><span>Organize a <a href="#objetos">Preparação do altar</a> e os <a href="#corpo">Ministérios</a> do dia: o PDF usa o que estiver marcado lá. O roteiro do Missal sai sozinho.</span>' +
     "<small>Agora: " + preparados + (preparados === 1 ? " item marcado" : " itens marcados") + " na Preparação · " + equipe + " coroinhas e acólitos em Ministérios</small></div>" +
     '<label class="av-rot" for="ri-data">Dia</label><input type="date" id="ri-data" class="ri-campo" value="' + esc(p.data) + '">' +
-    /* duas caixas lado a lado: Missa ou Bênção, e qual bênção (com a Missa, "Sem bênção" é a primeira) */
-    '<div class="ri-dupla"><select id="ri-modo" class="ri-campo" aria-label="Missa ou bênção">' +
-    '<option value="missa"' + (p.modo !== "bencao" ? " selected" : "") + '>Missa</option><option value="bencao"' + (p.modo === "bencao" ? " selected" : "") + ">Bênção</option></select>" +
-    '<select id="ri-cel" class="ri-campo" aria-label="Qual bênção">' + (p.modo === "bencao" ? "" : '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Sem bênção</option>") +
-    lista.map(([n, k]) => '<option value="' + k + '"' + (p.bencao === k ? " selected" : "") + ">" + esc(n) + "</option>").join("") + "</select></div>";
+    /* duas caixas lado a lado: Ritual (Missa ou Bênção) e Bênção (com a Missa, "Nenhuma" é a primeira) */
+    '<div class="ri-dupla"><label><span class="ri-mini">Ritual</span><select id="ri-modo" class="ri-campo">' +
+    '<option value="missa"' + (p.modo !== "bencao" ? " selected" : "") + '>Missa</option><option value="bencao"' + (p.modo === "bencao" ? " selected" : "") + ">Bênção</option></select></label>" +
+    '<label><span class="ri-mini">Bênção</span><select id="ri-cel" class="ri-campo">' + (p.modo === "bencao" ? "" : '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Nenhuma</option>") +
+    lista.map(([n, k]) => '<option value="' + k + '"' + (p.bencao === k ? " selected" : "") + ">" + esc(n) + "</option>").join("") + "</select></label></div>";
   if (p.missa && am) h += '<div class="ri-hora" role="radiogroup" aria-label="Horário da Missa">' +
     '<label><input type="radio" name="ri-hora" value="0"' + (p.vespera ? "" : " checked") + "><span>Antes das 15h<small>" + esc(r.titulo) + "</small></span></label>" +
     '<label><input type="radio" name="ri-hora" value="1"' + (p.vespera ? " checked" : "") + "><span>Depois das 15h<small>" + esc(am.titulo) + " (Missa vespertina)</small></span></label></div>";
