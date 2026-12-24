@@ -27,7 +27,7 @@ export function viewInicio(): string {
     '<a class="tile" href="#corpo"><span class="ic">' + ICONE_PESSOAS + "</span><b>Ministérios</b>" +
       '<span class="num">' + p.total + "<small>" + (p.total === 1 ? "pessoa" : "pessoas") + "</small></span><small>na procissão" + (p.falta ? " · faltam " + p.falta + " para as funções" : "") + "</small></a></div>" +
     /* incentivo: montar o roteiro completo do dia para imprimir ou salvar em PDF */
-    '<button type="button" class="ri-abrir ri-inicio" data-ri-abrir="1"><span class="ri-ic" aria-hidden="true">' + ICONE_PDF + '</span><span class="ri-tx"><b>Roteiro para imprimir</b><span>Missa do dia, objetos com desenhos, procissão e avisos, prontos para imprimir ou salvar em PDF.</span></span>' + CHEV + "</button>" +
+    '<button type="button" class="ri-abrir ri-inicio" data-ri-abrir="1"><span class="ri-ic" aria-hidden="true">' + ICONE_PDF + '</span><span class="ri-tx"><b>PDF da Missa</b><span>Imprima o roteiro do dia com tudo explicado: preparação do altar, Missal e Ministérios.</span></span>' + CHEV + "</button>" +
     '<p class="lead inicio-nota">Para acólitos, coroinhas e quem prepara a Santa Missa. Confirme sempre com o presidente da celebração.</p>' +
     /* atalho para o app irmão, o Veritas in Caritate (apologética) */
     '<a class="ponte" href="' + VERITAS + '" target="_blank" rel="noopener"><img src="veritas.png" alt="" width="52" height="52"><span class="txt"><b>Dedicou um tempo hoje a conhecer a fé?</b><small>Abrir o Veritas in Caritate</small></span>' + CHEV + "</a>" +

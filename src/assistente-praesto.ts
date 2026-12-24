@@ -125,13 +125,13 @@ function proximaCelebracao(): { iso: string; texto: string } {
 /** "Quero abençoar o carro", "bênção para quem vai casar", "montar roteiro em PDF". */
 function especialRitual(q: string, n0: string): Resposta | null {
   const n = normal(n0);
-  if (/\b(roteiro|pdf|csv|imprimir|planilha)\b/.test(n) && !/\bmissal\b/.test(n)) {
+  if (/\b(roteiro|pdf|csv|imprimir|impressao|planilha)\b/.test(n) && !/\bmissal\b/.test(n)) {
     const p = proximaCelebracao();
     return {
-      texto: "Monto o roteiro completo para você: Missa ou bênção, objetos, turíbulo e naveta, âmbulas, equipe e avisos do dia. Sai em PDF (colorido ou preto e branco) ou em CSV.",
+      texto: "Monto o PDF da Missa para você: o roteiro do Missal, a preparação do altar e os Ministérios com a procissão, do jeito que estão organizados no app. Sai em PDF (colorido ou preto e branco) ou em CSV.",
       achados: [
-        { tipo: "Roteiro para imprimir", titulo: "Para o dia escolhido no app", resumo: dataLonga(deISO(estado.calSel || hojeISO())), acao: "roteiro:" + (estado.calSel || hojeISO()) },
-        { tipo: "Roteiro para imprimir", titulo: "Para a próxima celebração", resumo: p.texto, acao: "roteiro:" + p.iso },
+        { tipo: "PDF da Missa", titulo: "Para o dia escolhido no app", resumo: dataLonga(deISO(estado.calSel || hojeISO())), acao: "roteiro:" + (estado.calSel || hojeISO()) },
+        { tipo: "PDF da Missa", titulo: "Para a próxima celebração", resumo: p.texto, acao: "roteiro:" + p.iso },
       ],
     };
   }
@@ -144,8 +144,8 @@ function especialRitual(q: string, n0: string): Resposta | null {
   return {
     texto: r.length === 1 ? "No Ritual de Bênçãos, esta é a que se encaixa no que você falou:" : "No Ritual de Bênçãos, estas se encaixam melhor no que você falou:",
     achados: r.slice(0, 3),
-    depois: "Dentro de cada uma está o roteiro com as páginas, e dá para montar o PDF para imprimir.",
-    chips: ["Montar roteiro em PDF", "Não era isso"],
+    depois: "Dentro de cada uma está o roteiro com as páginas, e dá para imprimir em PDF.",
+    chips: ["PDF da Missa", "Não era isso"],
   };
 }
 
@@ -158,7 +158,7 @@ function aoAbrir(): Resposta[] {
     achados: [{ tipo: "Aviso" + (pend[0].data ? " · " + dataLonga(deISO(pend[0].data)) : ""), titulo: pend[0].texto.length > 90 ? pend[0].texto.slice(0, 88) + "…" : pend[0].texto, acao: "avisos" }],
   });
   const p = proximaCelebracao();
-  out.push({ texto: "E aí, já organizou a próxima celebração? É " + p.texto + ".", chips: ["Montar roteiro em PDF", "Qual é a liturgia de amanhã?"] });
+  out.push({ texto: "E aí, já organizou a próxima celebração? É " + p.texto + ".", chips: ["PDF da Missa", "Qual é a liturgia de amanhã?"] });
   return out;
 }
 
@@ -196,7 +196,7 @@ export const CONFIG_PRAESTO: ConfigAssistente = {
   subtitulo: "Sua ajuda do céu chegou!",
   rosto: "carlo-rosto.png",
   despedida: "Que bom que ajudei! Que Deus te abençoe e bom serviço no altar. Como dizia São Carlo Acutis: <i>“A Eucaristia é a minha autoestrada para o céu.”</i>",
-  chips: ["Qual é a liturgia de hoje?", "Quero abençoar uma casa nova", "Montar roteiro em PDF", "O que é a âmbula?", "Como preparar o cálice?", "Bênção solene", "Prefácio do Advento"],
+  chips: ["Qual é a liturgia de hoje?", "Quero abençoar uma casa nova", "PDF da Missa", "O que é a âmbula?", "Como preparar o cálice?", "Bênção solene", "Prefácio do Advento"],
   temas: ["Liturgia de hoje", "Turíbulo", "Galhetas", "Bênçãos do Ritual", "Prefácios", "Santos", "Cerimoniário"],
   indice,
   especial,

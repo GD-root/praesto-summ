@@ -1,10 +1,10 @@
-/* Roteiro para imprimir: monta, para um dia e uma configuração (Missa do dia ou uma bênção do Ritual,
-   turíbulo e naveta, adoração, âmbulas, equipe, avisos), um roteiro completo e bem explicado.
-   Sai como PDF (pela janela de impressão do aparelho: "Salvar como PDF") ou como planilha CSV. */
+/* PDF da Missa: imprime, para um dia, o roteiro do Missal, a preparação do altar e os Ministérios
+   com a procissão, tudo explicado, a partir do que a equipe organizou no app. Também serve a uma
+   bênção do Ritual. Sai como PDF (janela de impressão: "Salvar como PDF") ou como planilha CSV. */
 import { diaLiturgico, type DiaLiturgico } from "./liturgia/dia";
-import { dataLonga, deISO } from "./liturgia/datas";
+import { dataLonga, deISO, isoDe, mais } from "./liturgia/datas";
 import { passosMissa } from "./telas/dia";
-import { OBJ } from "./telas/preparacao";
+import { OBJ, lembretes } from "./telas/preparacao";
 import { BENCAOS, type Bencao } from "./telas/ritual";
 import { avisosDoDia, type Aviso } from "./avisos";
 import { esc } from "./util/html";
@@ -15,35 +15,42 @@ import type { Corpo } from "./estado";
 export interface PedidoRoteiro {
   /** AAAA-MM-DD */
   data: string;
+  /** Missa vespertina (depois das 15h): já é a do domingo ou da solenidade do dia seguinte */
+  vespera: boolean;
   /** -1 = Missa do dia; senão, a bênção do Ritual */
   bencao: number;
   forma: number;
-  turibulo: boolean;
+  /** partes da Missa que entram no PDF */
+  prep: boolean;
+  missal: boolean;
+  ministerios: boolean;
   adoracao: boolean;
-  ambulas: number;
-  equipe: string;
-  avisos: boolean;
-  colorido: boolean;
-  /** procissão de entrada (montada em Ministérios), com os bonequinhos */
-  procissao: boolean;
   /** pálio (tenda) na procissão com o Santíssimo: em geral só em Corpus Christi */
   palio: boolean;
+  avisos: boolean;
+  /** informação relevante, no alto do PDF (ex.: "Missa do Crisma (cerimoniário: João)") */
+  info: string;
+  colorido: boolean;
 }
 
-/** Linha do roteiro: seção, item, página (se houver), explicação e, se houver, o desenho do objeto. */
-export type Linha = [secao: string, item: string, pagina: string, obs: string, figura?: string];
+/** O que a equipe organizou no app e o PDF aproveita. */
+export interface Contexto { avisos: Aviso[]; corpo: Corpo; marcados: Record<string, 1> }
 
-/** Desenho de cada objeto (mesmos desenhos do "O que é cada objeto"). */
+/** Linha: seção, item, página, explicação, desenho e se já está marcado como pronto. */
+export type Linha = [secao: string, item: string, pagina: string, obs: string, figura?: string, feito?: boolean];
+
 const FIG_DE: Record<string, string> = { paramentos: "casula", chave: "sacrario" };
+export const SEC_PROC = "Ministérios · Procissão de entrada", SEC_SANT = "Ministérios · Procissão com o Santíssimo";
 
 /** Corpus Christi: o pálio já vem marcado. */
 export function ehCorpusChristi(r: DiaLiturgico): boolean {
   return /Corpo e Sangue|Corpus Christi/i.test(r.titulo);
 }
 
-/** Festa ou solenidade: o roteiro já sugere turíbulo e naveta. */
-export function ehFestivo(r: DiaLiturgico): boolean {
-  return /Solenidade|Festa/i.test(r.grau) || /Natal|Páscoa|Pentecostes|Ramos|Ceia|Vigília/i.test(r.titulo);
+/** Se a tarde deste dia já pode ter a Missa do dia seguinte (domingo ou solenidade). */
+export function vesperaDe(iso: string): DiaLiturgico | null {
+  const am = mais(deISO(iso), 1), r = diaLiturgico(am);
+  return am.getUTCDay() === 0 || /Solenidade/.test(r.grau) ? r : null;
 }
 
 export const MOMENTOS_TURIBULO: [string, string][] = [
@@ -53,18 +60,28 @@ export const MOMENTOS_TURIBULO: [string, string][] = [
   ["Consagração", "Durante as elevações da hóstia e do cálice, o turiferário incensa de joelhos (três ductos em cada elevação)."],
 ];
 
-/** Todas as linhas do roteiro, na ordem: base do PDF e do CSV. */
-export function linhasRoteiro(p: PedidoRoteiro, todos: Aviso[]): { titulo: string; sub: string; cor: string; linhas: Linha[] } {
-  const dt = deISO(p.data), r = diaLiturgico(dt);
-  const L: Linha[] = [];
+const rotulos = (figs: string[]) => figs.map((f) => (f.match(/<\/i>([^<]*)<\/span>/) || ["", ""])[1]).join(", ");
+
+/** Equipe com as escolhas deste PDF (adoração e pálio). */
+function corpoDoPedido(p: PedidoRoteiro, ctx: Contexto): Corpo {
+  return { coroinhas: 0, acolitos: 0, ministros: 0, leitores: 0, conc: 0, diacono: 0, ...ctx.corpo, ador: p.adoracao ? 1 : 0, sPalio: p.palio ? 1 : 0 };
+}
+
+/** Todas as linhas, na ordem: base do PDF e do CSV. */
+export function linhasRoteiro(p: PedidoRoteiro, ctx: Contexto): { titulo: string; sub: string; cor: string; corDia: string; linhas: Linha[] } {
+  const dt0 = deISO(p.data), L: Linha[] = [];
   const b: Bencao | undefined = p.bencao >= 0 ? BENCAOS[p.bencao] : undefined;
+  const am = p.vespera && !b ? vesperaDe(p.data) : null;
+  const dt = am ? mais(dt0, 1) : dt0;
+  let r = diaLiturgico(dt);
   let titulo: string, sub: string;
+  const incenso = !!ctx.corpo.incenso || !!ctx.marcados.turibulo;
   if (b) {
     const f = b.formas[Math.min(p.forma, b.formas.length - 1)];
     titulo = b.nome;
-    sub = dataLonga(dt) + (b.formas.length > 1 ? " · " + f.nome : "") + " · Ritual de Bênçãos, p. " + f.p + (b.n ? ", n. " + b.n : "");
-    L.push(["Antes de começar", "Ritual de Bênçãos marcado", String(f.p), "Leve o livro aberto na página da bênção."]);
-    b.preparar.forEach((x) => L.push(["Antes de começar", x, "", "Deixe à mão, perto de quem preside."]));
+    sub = dataLonga(dt0) + (b.formas.length > 1 ? " · " + f.nome : "") + " · Ritual de Bênçãos, p. " + f.p + (b.n ? ", n. " + b.n : "");
+    L.push(["O que preparar", "Ritual de Bênçãos marcado", String(f.p), "Leve o livro aberto na página da bênção."]);
+    b.preparar.forEach((x) => L.push(["O que preparar", x, "", "Deixe à mão, perto de quem preside.", /aspers/i.test(x) ? "caldeirinha" : /turíbulo/i.test(x) ? "turibulo" : undefined]));
     if (f.partes.length) f.partes.forEach((s) => {
       let obs = s.d + (s.n ? " (n. " + s.n + ")" : "");
       if (s.t === "Leitura da Palavra" && f.leit.length) obs += " Leituras indicadas: " + f.leit.map((l) => l.r + (l.ap ? " (p. " + l.ap + ")" : "")).join("; ") + ".";
@@ -72,90 +89,95 @@ export function linhasRoteiro(p: PedidoRoteiro, todos: Aviso[]): { titulo: strin
     });
     else L.push(["Roteiro da bênção", "Seguir o texto do Ritual", String(f.p), "Esta forma segue o texto da página indicada."]);
   } else {
-    titulo = r.titulo;
-    sub = dataLonga(dt) + " · " + r.grau + " · Cor: " + r.cor[1].toLowerCase() + " · Glória: " + (r.gloria ? "sim" : "não") + " · Creio: " + (r.creio ? "sim" : "não");
-    if (r.semMissa) L.push(["Roteiro da Missa", "Neste dia não se celebra a Missa", "", r.avisos.join(" ")]);
-    else passosMissa(r).forEach((x) => L.push(["Roteiro do Missal", x[0], String(x[1]), x[2]]));
-    r.avisos.forEach((x) => L.push(["Observações do dia", x, "", ""]));
+    /* Missa vespertina: usa o formulário da vigília, quando o Missal tem um próprio */
+    const vig = am ? +((r.tempo.obs || "").match(/vigília p\. (\d+)/) || [])[1] || 0 : 0;
+    if (vig) r = { ...r, pagina: vig };
+    titulo = r.titulo + (am ? " · Missa vespertina" : "");
+    sub = dataLonga(dt0) + (am ? ", depois das 15h" : "") + " · " + r.grau + " · Cor: " + r.cor[1].toLowerCase() + " · Glória: " + (r.gloria ? "sim" : "não") + " · Creio: " + (r.creio ? "sim" : "não");
+    if (p.missal) {
+      if (r.semMissa) L.push(["Roteiro do Missal", "Neste dia não se celebra a Missa", "", r.avisos.join(" ")]);
+      else passosMissa(r).forEach((x) => L.push(["Roteiro do Missal", x[0], String(x[1]), x[2]]));
+      if (am) L.push(["Observações do dia", "Missa vespertina", "", "Depois das 15h já se celebra a Missa " + (vig ? "da vigília, p. " + vig : "do domingo") + "."]);
+      r.avisos.forEach((x) => L.push(["Observações do dia", x, "", ""]));
+    }
+    if (p.prep) {
+      lembretes(r, dt).forEach((x) => L.push(["Preparação do altar · Lembretes do dia", x, "", ""]));
+      /* essenciais sempre; cruz e tochas sempre (lembrete); os demais, só se foram marcados na Preparação */
+      OBJ.forEach((g) => g.itens.forEach((it) => {
+        const sempre = it.essencial || it.id === "cruzproc" || it.id === "tochas" || (it.id === "turibulo" && incenso);
+        if (!sempre && !ctx.marcados[it.id]) return;
+        let obs = it.uso;
+        if (g.id === "sacristia") obs = "Cor do dia: " + r.cor[1].toLowerCase() + ".";
+        if (it.id === "cruzproc" || it.id === "tochas") obs = "Sempre na procissão. " + obs;
+        const f = FIG_DE[it.id] || it.id;
+        L.push(["Preparação do altar · " + g.nome, it.nome, "", obs, FIG[f] ? f : undefined, !!ctx.marcados[it.id]]);
+      }));
+    }
+    if (p.ministerios) {
+      const c = corpoDoPedido(p, ctx), e = procissao(c);
+      e.linhas.forEach((l) => L.push([SEC_PROC, l.n || "", "", rotulos(l.f) + (l.u ? ". " + l.u : "")]));
+      e.notas.forEach((x) => L.push([SEC_PROC, "Atenção", "", x]));
+      if (incenso) {
+        MOMENTOS_TURIBULO.forEach(([m, o]) => L.push(["Ministérios · Turíbulo e naveta: quando entram", m, "", o]));
+        L.push(["Ministérios · Turíbulo e naveta: quando entram", "Atenção: saída", "", "Confirme sempre com o presidente se a procissão de saída vai com o turíbulo ou não."]);
+      }
+      if (p.adoracao) {
+        L.push(["Ministérios · Adoração ao Santíssimo", "Confirmar com o presidente", "", "Haverá exposição: combine antes o momento, os cantos e quem conduz."]);
+        L.push(["Ministérios · Adoração ao Santíssimo", "Ostensório e luneta", "", "Limpos e prontos na credência ou junto ao sacrário.", "custodia"]);
+        L.push(["Ministérios · Adoração ao Santíssimo", "Véu umeral", "", "Para levar o Santíssimo e para a bênção, se houver.", "umeral"]);
+        L.push(["Ministérios · Adoração ao Santíssimo", "Velas no altar", "", "Acesas durante toda a exposição.", "velas"]);
+        if (p.palio) L.push(["Ministérios · Adoração ao Santíssimo", "Pálio (tenda) com as quatro varas", "", "Mais 4 pessoas, uma em cada vara. Em geral, só na procissão de Corpus Christi.", "palio"]);
+        const s2 = santissimo(c);
+        s2.linhas.forEach((l) => L.push([SEC_SANT, l.n || "", "", rotulos(l.palio ? [...l.topo!, ...l.f] : l.f) + (l.u ? ". " + l.u : "")]));
+      }
+    }
   }
-  /* objetos: o padrão de sempre. Cruz processional e tochas vão sempre (lembrete); o incenso, só se for usar */
-  OBJ.forEach((g) => {
-    if (g.id === "solene" && !p.turibulo && !b) return;
-    g.itens.forEach((it) => {
-      if (it.id === "turibulo" && !p.turibulo) return;
-      let obs = it.uso, nome = it.nome + (it.essencial ? "" : " (se for usar)");
-      if (it.id === "ambula") obs = "Quantidade: " + p.ambulas + (p.ambulas > 1 ? " âmbulas" : " âmbula") + ". Confira a quantidade exata de partículas pelo número de fiéis.";
-      if (g.id === "sacristia" && !b) obs = "Cor do dia: " + r.cor[1].toLowerCase() + ".";
-      if (it.id === "cruzproc" || it.id === "tochas") { nome = it.nome; obs = "Sempre na procissão. " + obs; }
-      if (it.id === "turibulo") nome = it.nome;
-      const f = FIG_DE[it.id] || it.id;
-      L.push(["Objetos litúrgicos · " + g.nome, nome, "", obs, FIG[f] ? f : undefined]);
-    });
-  });
-  if (p.turibulo) {
-    MOMENTOS_TURIBULO.forEach(([m, o]) => L.push(["Turíbulo e naveta: quando entram", m, "", o]));
-    L.push(["Turíbulo e naveta: quando entram", "Atenção: saída", "", "Confirme sempre com o presidente se a procissão de saída vai com o turíbulo ou não."]);
-    L.push(["Turíbulo e naveta: quando entram", "Atenção: carvão", "", "Acenda o carvão com antecedência e deixe incenso suficiente na naveta."]);
-  }
-  if (p.adoracao) {
-    L.push(["Adoração ao Santíssimo", "Confirmar com o presidente", "", "Haverá exposição: combine antes o momento, os cantos e quem conduz."]);
-    L.push(["Adoração ao Santíssimo", "Ostensório e luneta", "", "Limpos e prontos na credência ou junto ao sacrário.", "custodia"]);
-    L.push(["Adoração ao Santíssimo", "Véu umeral", "", "Para levar o Santíssimo e para a bênção, se houver.", "umeral"]);
-    L.push(["Adoração ao Santíssimo", "Turíbulo e naveta", "", "Incensação na exposição e na bênção.", "turibulo"]);
-    L.push(["Adoração ao Santíssimo", "Velas no altar", "", "Acesas durante toda a exposição.", "velas"]);
-    if (p.palio) L.push(["Adoração ao Santíssimo", "Pálio (tenda) com as quatro varas", "", "Mais 4 pessoas, uma em cada vara. Em geral, só na procissão de Corpus Christi.", "palio"]);
-  }
-  if (p.equipe.trim()) L.push(["Equipe", p.equipe.trim(), "", ""]);
-  if (p.avisos) avisosDoDia(todos, p.data).forEach((a) => L.push(["Avisos do dia", a.texto, "", a.hora ? "às " + a.hora : ""]));
+  if (p.avisos) avisosDoDia(ctx.avisos, p.data).forEach((a) => L.push(["Avisos do dia", a.texto, "", a.hora ? "às " + a.hora : ""]));
   L.push(["Lembrete", "Confirme sempre com o presidente da celebração", "", "O roteiro é uma ajuda; quem decide é quem preside."]);
-  return { titulo, sub, cor: b ? "branco" : r.cor[0], linhas: L };
+  return { titulo, sub, cor: b ? "branco" : r.cor[0], corDia: r.cor[0], linhas: L };
 }
 
-/** Procissão de entrada e, com adoração, a procissão com o Santíssimo: os mesmos bonequinhos da tela Ministérios. */
-function procissaoHTML(p: PedidoRoteiro, corpo: Corpo): string {
-  const c: Corpo = { coroinhas: 0, acolitos: 0, ministros: 0, leitores: 0, conc: 0, diacono: 0, ...corpo, cruz: 1, tochas: 1, incenso: p.turibulo ? 1 : 0, ador: p.adoracao ? 1 : 0, sIncenso: p.turibulo ? 1 : 0, sTochas: 1, sPalio: p.palio ? 1 : 0 };
+/** Desenho da procissão, com os mesmos bonequinhos da tela Ministérios. */
+function procHTML(p: PedidoRoteiro, ctx: Contexto, qual: "entrada" | "santissimo"): string {
+  const c = corpoDoPedido(p, ctx);
   const fila = (l: { n: string; f: string[]; u?: string; palio?: boolean; topo?: string[]; base?: string[] }) =>
     '<div class="fila">' + (l.n ? '<div class="kind">' + esc(l.n) + "</div>" : "") +
     (l.palio ? '<div class="palio"><div class="figs">' + l.topo!.join("") + '</div><div class="figs">' + l.f.join("") + '</div><div class="figs">' + l.base!.join("") + "</div></div>" : '<div class="figs">' + l.f.join("") + "</div>") +
     (l.u ? '<div class="u">' + esc(l.u) + "</div>" : "") + "</div>";
-  const e = procissao(c);
-  let h = '<section class="proc-sec"><h2>Procissão de entrada</h2><p class="nota">' + e.total + " pessoas, da frente para o fim (equipe montada em Ministérios).</p>" +
-    (e.notas.length ? '<p class="nota">' + e.notas.map(esc).join(" ") + "</p>" : "") +
-    '<div class="proc"><div class="rumo">↑ Altar (frente da procissão)</div>' + e.linhas.map(fila).join("") + '<div class="rumo">↓ Porta da igreja</div></div></section>';
-  if (p.adoracao) {
-    const s = santissimo(c);
-    h += '<section class="proc-sec"><h2>Procissão com o Santíssimo</h2><p class="nota">' + s.total + (s.total === 1 ? " pessoa" : " pessoas") + " além do sacerdote." + (p.palio ? " Com pálio." : " Sem pálio.") + "</p>" +
-      (s.notas.length ? '<p class="nota">' + s.notas.map(esc).join(" ") + "</p>" : "") +
-      '<div class="proc"><div class="rumo">↑ Frente da procissão</div>' + s.linhas.map(fila).join("") + '<div class="rumo">↓ Fim da procissão</div></div></section>';
+  if (qual === "entrada") {
+    const e = procissao(c);
+    return '<section class="proc-sec"><h2>' + SEC_PROC + '</h2><p class="nota">' + e.total + " pessoas, da frente para o fim, como está em Ministérios.</p>" +
+      (e.notas.length ? '<p class="nota">' + e.notas.map(esc).join(" ") + "</p>" : "") +
+      '<div class="proc"><div class="rumo">↑ Altar (frente da procissão)</div>' + e.linhas.map(fila).join("") + '<div class="rumo">↓ Porta da igreja</div></div>' +
+      '<div class="leg">' + [["cor", "Coroinha"], ["aco", "Acólito"], ["min", "Ministro da Eucaristia"], ["cer", "Cerimoniário"], ["lei", "Leitor"], ["dia", "Diácono"], ["pad", "Sacerdote"]].map(([t, n]) => '<span class="fg ' + t + '"><i></i>' + n + "</span>").join("") + "</div></section>";
   }
-  h += '<div class="leg">' + [["cor", "Coroinha"], ["aco", "Acólito"], ["min", "Ministro da Eucaristia"], ["cer", "Cerimoniário"], ["lei", "Leitor"], ["dia", "Diácono"], ["pad", "Sacerdote"]].map(([t, n]) => '<span class="fg ' + t + '"><i></i>' + n + "</span>").join("") + "</div>";
-  return h;
+  const s = santissimo(c);
+  return '<section class="proc-sec"><h2>' + SEC_SANT + '</h2><p class="nota">' + s.total + (s.total === 1 ? " pessoa" : " pessoas") + " além do sacerdote." + (p.palio ? " Com pálio." : " Sem pálio.") + "</p>" +
+    (s.notas.length ? '<p class="nota">' + s.notas.map(esc).join(" ") + "</p>" : "") +
+    '<div class="proc"><div class="rumo">↑ Frente da procissão</div>' + s.linhas.map(fila).join("") + '<div class="rumo">↓ Fim da procissão</div></div></section>';
 }
 
 const COR_HEX: Record<string, string> = { roxo: "#6d3fa6", verde: "#2f7d4d", vermelho: "#b3261e", branco: "#a8841c", rosa: "#c2507a", preto: "#333333", varia: "#a8841c" };
 
 /** Página pronta para imprimir ou salvar como PDF. */
-export function htmlImpressao(p: PedidoRoteiro, todos: Aviso[], corpo: Corpo = {}): string {
-  const { titulo, sub, cor, linhas } = linhasRoteiro(p, todos);
-  const corDia = diaLiturgico(deISO(p.data)).cor[0];
+export function htmlImpressao(p: PedidoRoteiro, ctx: Contexto): string {
+  const { titulo, sub, cor, corDia, linhas } = linhasRoteiro(p, ctx);
   const ac = p.colorido ? COR_HEX[cor] || "#8a6a1c" : "#222222";
-  const corpoP = corpo;
   let html = "", secao = "", n = 0;
-  const comProc = p.procissao && p.bencao < 0;
-  let procFeita = false;
-  linhas.forEach(([s, it, pag, obs, fg]) => {
+  linhas.forEach(([s, it, pag, obs, fg, feito]) => {
     if (s !== secao) {
-      html += (secao ? "</ol></section>" : "");
-      /* a procissão entra logo depois dos objetos, antes do turíbulo e da adoração */
-      if (comProc && !procFeita && secao.startsWith("Objetos") && !s.startsWith("Objetos")) { html += procissaoHTML(p, corpoP); procFeita = true; }
-      html += "<section><h2>" + esc(s) + "</h2><ol>";
+      html += secao && secao !== SEC_PROC && secao !== SEC_SANT ? "</ol></section>" : "";
       secao = s; n = 0;
+      if (s === SEC_PROC) { html += procHTML(p, ctx, "entrada"); return; }
+      if (s === SEC_SANT) { html += procHTML(p, ctx, "santissimo"); return; }
+      html += "<section><h2>" + esc(s) + "</h2><ol>";
     }
+    if (s === SEC_PROC || s === SEC_SANT) return;
     n++;
-    html += '<li><span class="n">' + n + "</span>" + (fg ? '<svg class="fo" viewBox="0 0 120 120" aria-hidden="true">' + FIG[fg] + "</svg>" : "") + '<span class="tx"><b>' + esc(it) + "</b>" + (obs ? "<small>" + esc(obs) + "</small>" : "") + "</span>" + (pag ? '<span class="pg">pág. ' + esc(pag) + "</span>" : '<span class="ck"></span>') + "</li>";
+    html += '<li><span class="n">' + n + "</span>" + (fg ? '<svg class="fo" viewBox="0 0 120 120" aria-hidden="true">' + FIG[fg] + "</svg>" : "") + '<span class="tx"><b>' + esc(it) + "</b>" + (obs ? "<small>" + esc(obs) + "</small>" : "") + "</span>" + (pag ? '<span class="pg">pág. ' + esc(pag) + "</span>" : '<span class="ck' + (feito ? " ok" : "") + '">' + (feito ? "✓" : "") + "</span>") + "</li>";
   });
-  html += "</ol></section>";
-  if (comProc && !procFeita) html += procissaoHTML(p, corpoP);
+  if (secao !== SEC_PROC && secao !== SEC_SANT) html += "</ol></section>";
+  const info = p.info.trim() ? '<div class="info">' + esc(p.info.trim()) + "</div>" : "";
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + " · Praesto Sum</title><style>" +
     "@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font:11pt/1.4 Georgia,'Times New Roman',serif;color:#1d1b18;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
     "header{border-bottom:3px solid " + ac + ";padding-bottom:8px;margin-bottom:10px;text-align:center}" +
@@ -165,7 +187,8 @@ export function htmlImpressao(p: PedidoRoteiro, todos: Aviso[], corpo: Corpo = {
     "ol{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eee;break-inside:avoid}" +
     ".n{flex:none;width:20px;height:20px;border-radius:50%;background:" + (p.colorido ? ac + "22" : "#eee") + ";color:" + ac + ";font:700 9pt/20px Arial,sans-serif;text-align:center}" +
     ".tx{flex:1}.tx b{display:block;font-size:11pt}.tx small{display:block;font:9.5pt/1.35 Arial,sans-serif;color:#555;margin-top:1px}" +
-    ".pg{flex:none;font:700 11pt Georgia,serif;color:" + ac + ";white-space:nowrap}.ck{flex:none;width:14px;height:14px;border:1.5px solid #999;border-radius:3px;margin-top:3px}" +
+    ".pg{flex:none;font:700 11pt Georgia,serif;color:" + ac + ";white-space:nowrap}.ck{flex:none;width:14px;height:14px;border:1.5px solid #999;border-radius:3px;margin-top:3px;font:700 10px/12px Arial,sans-serif;text-align:center;color:#fff}.ck.ok{background:" + ac + ";border-color:" + ac + "}" +
+    ".info{margin:8px auto 0;max-width:80%;padding:6px 12px;border-radius:8px;background:" + ac + "18;border:1px solid " + ac + "55;font:700 10.5pt Arial,sans-serif;color:#1d1b18}" +
     "footer{margin-top:14px;font:8.5pt Arial,sans-serif;color:#777;text-align:center}" +
     /* desenhos dos objetos */
     ".fo{flex:none;width:42px;height:42px;border:1px solid " + ac + "55;border-radius:10px;background:#fffdf7}" +
@@ -185,44 +208,61 @@ export function htmlImpressao(p: PedidoRoteiro, todos: Aviso[], corpo: Corpo = {
     ".palio{display:inline-flex;flex-direction:column;gap:6px;border:2px dashed #c9a227;border-radius:12px;padding:6px}.palio .figs:nth-child(1),.palio .figs:nth-child(3){justify-content:space-between;gap:24px}" +
     ".leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}.leg .fg{font-weight:500}" +
     (p.colorido ? "" : "body{filter:grayscale(1)}") +
-    "</style></head><body><header><div class=\"app\">Praesto Sum · Roteiro da celebração</div><h1>" + esc(titulo) + "</h1><p>" + esc(sub) + "</p></header>" +
+    "</style></head><body><header><div class=\"app\">Praesto Sum · PDF da Missa</div><h1>" + esc(titulo) + "</h1><p>" + esc(sub) + "</p>" + info + "</header>" +
     html + "<footer>Feito no Praesto Sum. Páginas do Missal Romano (3ª edição típica, Brasil) e do Ritual de Bênçãos (edição em português).</footer></body></html>";
 }
 
 /** Planilha CSV (separada por ponto e vírgula, abre direto no Excel e no Google Planilhas). */
-export function csvRoteiro(p: PedidoRoteiro, todos: Aviso[]): string {
-  const { titulo, sub, linhas } = linhasRoteiro(p, todos);
+export function csvRoteiro(p: PedidoRoteiro, ctx: Contexto): string {
+  const { titulo, sub, linhas } = linhasRoteiro(p, ctx);
   const c = (s: string) => '"' + String(s).replace(/"/g, '""') + '"';
-  const rows = [[titulo, sub, "", ""], ["Seção", "Item", "Página", "Observação"], ...linhas];
-  return "\ufeff" + rows.map((r) => r.slice(0, 4).map((x) => c(x ?? "")).join(";")).join("\r\n") + "\r\n";
+  const rows: string[][] = [[titulo, sub, "", ""]];
+  if (p.info.trim()) rows.push(["Informação relevante", p.info.trim(), "", ""]);
+  rows.push(["Seção", "Item", "Página", "Observação"]);
+  linhas.forEach((l) => rows.push([l[0], l[1] + (l[5] ? " (pronto)" : ""), l[2], l[3]]));
+  return "\ufeff" + rows.map((r) => r.map(c).join(";")).join("\r\n") + "\r\n";
 }
 
-/** Nome do arquivo: roteiro-2026-12-25-natal-do-senhor. */
-export function nomeArquivo(p: PedidoRoteiro, todos: Aviso[]): string {
-  const t = linhasRoteiro(p, todos).titulo.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-  return "roteiro-" + p.data + "-" + t;
+/** Nome do arquivo: missa-2026-12-25-natal-do-senhor. */
+export function nomeArquivo(p: PedidoRoteiro, ctx: Contexto): string {
+  const t = linhasRoteiro(p, ctx).titulo.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  return (p.bencao >= 0 ? "bencao-" : "missa-") + p.data + "-" + t;
 }
 
-/** Formulário da janela "Roteiro para imprimir". */
-export function formRoteiroHTML(p: PedidoRoteiro): string {
-  const r = diaLiturgico(deISO(p.data));
-  const ops = '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Missa do dia: " + esc(r.titulo) + "</option>" +
-    '<optgroup label="Bênçãos do Ritual">' + BENCAOS.map((b, i) => '<option value="' + i + '"' + (p.bencao === i ? " selected" : "") + ">" + esc(b.nome) + "</option>").join("") + "</optgroup>";
+const chk = (id: string, on: boolean, txt: string, sub = "", cls = "") =>
+  '<label' + (cls ? ' class="' + cls + '"' : "") + '><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "><span>" + txt + (sub ? "<small>" + sub + "</small>" : "") + "</span></label>";
+
+/** Formulário da janela "PDF da Missa". */
+export function formRoteiroHTML(p: PedidoRoteiro, ctx: Contexto): string {
+  const r = diaLiturgico(deISO(p.data)), am = vesperaDe(p.data);
   const b = p.bencao >= 0 ? BENCAOS[p.bencao] : undefined;
-  return '<p class="lead">Monte o roteiro de um dia, com tudo explicado, para imprimir, salvar em PDF ou abrir numa planilha.</p>' +
+  const ops = '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Santa Missa</option>" +
+    '<optgroup label="Bênçãos do Ritual">' + BENCAOS.map((x, i) => '<option value="' + i + '"' + (p.bencao === i ? " selected" : "") + ">" + esc(x.nome) + "</option>").join("") + "</optgroup>";
+  const preparados = Object.keys(ctx.marcados).length, equipe = (ctx.corpo.coroinhas || 0) + (ctx.corpo.acolitos || 0);
+  let h = '<p class="lead">Imprima o roteiro da Missa do dia com tudo explicado: a preparação do altar, o roteiro do Missal e os Ministérios com a procissão. Salve em PDF ou, se quiser, abra numa planilha.</p>' +
+    '<div class="ri-atencao"><b>Antes de gerar</b><span>Organize a <a href="#objetos">Preparação do altar</a> e os <a href="#corpo">Ministérios</a> do dia: o PDF usa o que estiver marcado lá. O roteiro do Missal sai sozinho.</span>' +
+    "<small>Agora: " + preparados + (preparados === 1 ? " item marcado" : " itens marcados") + " na Preparação · " + equipe + " coroinhas e acólitos em Ministérios</small></div>" +
     '<label class="av-rot" for="ri-data">Dia</label><input type="date" id="ri-data" class="ri-campo" value="' + esc(p.data) + '">' +
-    '<label class="av-rot" for="ri-cel">Celebração</label><select id="ri-cel" class="ri-campo">' + ops + "</select>" +
-    (b && b.formas.length > 1 ? '<label class="av-rot" for="ri-forma">Forma da bênção</label><select id="ri-forma" class="ri-campo">' + b.formas.map((f, i) => '<option value="' + i + '"' + (p.forma === i ? " selected" : "") + ">" + esc(f.nome) + "</option>").join("") + "</select>" : "") +
-    '<div class="ri-ops">' +
-    '<label><input type="checkbox" id="ri-tur"' + (p.turibulo ? " checked" : "") + "><span>Turíbulo e naveta" + (ehFestivo(r) && p.bencao < 0 ? "<small>Sugerido: " + esc(r.grau.toLowerCase()) + "</small>" : "") + "</span></label>" +
-    (p.bencao < 0 ? '<label><input type="checkbox" id="ri-proc"' + (p.procissao ? " checked" : "") + "><span>Procissão de entrada com os bonequinhos<small>Usa a equipe montada em Ministérios</small></span></label>" : "") +
-    '<label><input type="checkbox" id="ri-ado"' + (p.adoracao ? " checked" : "") + "><span>Haverá adoração ao Santíssimo</span></label>" +
-    (p.adoracao ? '<label class="ri-sub"><input type="checkbox" id="ri-palio"' + (p.palio ? " checked" : "") + "><span>Pálio (tenda)<small>Em geral, só em Corpus Christi</small></span></label>" : "") +
-    '<label><input type="checkbox" id="ri-av"' + (p.avisos ? " checked" : "") + "><span>Incluir os avisos do dia</span></label>" +
-    '<label class="ri-num">Âmbulas <input type="number" id="ri-amb" min="1" max="12" value="' + p.ambulas + '"></label></div>' +
-    '<label class="av-rot" for="ri-eq">Equipe ou grupo (opcional)</label><input type="text" id="ri-eq" class="ri-campo" maxlength="120" placeholder="Ex.: coroinhas do domingo, 10h" value="' + esc(p.equipe) + '">' +
+    '<label class="av-rot" for="ri-cel">Celebração</label><select id="ri-cel" class="ri-campo">' + ops + "</select>";
+  if (!b && am) h += '<div class="ri-hora" role="radiogroup" aria-label="Horário da Missa">' +
+    '<label><input type="radio" name="ri-hora" value="0"' + (p.vespera ? "" : " checked") + "><span>Antes das 15h<small>" + esc(r.titulo) + "</small></span></label>" +
+    '<label><input type="radio" name="ri-hora" value="1"' + (p.vespera ? " checked" : "") + "><span>Depois das 15h<small>" + esc(am.titulo) + " (Missa vespertina)</small></span></label></div>";
+  if (b && b.formas.length > 1) h += '<label class="av-rot" for="ri-forma">Forma da bênção</label><select id="ri-forma" class="ri-campo">' + b.formas.map((f, i) => '<option value="' + i + '"' + (p.forma === i ? " selected" : "") + ">" + esc(f.nome) + "</option>").join("") + "</select>";
+  h += '<div class="ri-ops">';
+  if (!b) {
+    h += '<p class="av-rot">O que vai no PDF</p>' + chk("ri-prep", p.prep, "Preparação do altar", "Objetos com desenhos e os lembretes do dia") +
+      chk("ri-missal", p.missal, "Roteiro do Missal", "Páginas na ordem em que abrir") +
+      chk("ri-min", p.ministerios, "Ministérios com a procissão", "Os bonequinhos na ordem da procissão");
+    if (p.ministerios) {
+      h += chk("ri-ado", p.adoracao, "Haverá adoração ao Santíssimo?", "", "ri-sub");
+      if (p.adoracao) h += chk("ri-palio", p.palio, "Pálio (tenda)", "Em geral, só em Corpus Christi", "ri-sub2");
+    }
+  }
+  h += chk("ri-av", p.avisos, "Incluir os avisos do dia") + "</div>" +
+    '<label class="av-rot" for="ri-info">Informação relevante (opcional)</label><input type="text" id="ri-info" class="ri-campo" maxlength="140" placeholder="Ex.: Missa do Crisma (cerimoniário: João)" value="' + esc(p.info) + '">' +
     '<div class="ri-cores" role="group" aria-label="Cores do PDF"><label><input type="radio" name="ri-cor" value="1"' + (p.colorido ? " checked" : "") + "> Colorido</label>" +
     '<label><input type="radio" name="ri-cor" value="0"' + (p.colorido ? "" : " checked") + "> Preto e branco</label></div>" +
     '<div class="av-linha"><button type="button" class="btn" data-ri-csv="1">Baixar CSV</button><button type="button" class="btn pri" data-ri-pdf="1">Gerar PDF</button></div>' +
     '<p class="lead av-dica">No PDF, escolha “Salvar como PDF” na janela de impressão. O CSV abre no Excel ou no Google Planilhas.</p>';
+  return h;
 }

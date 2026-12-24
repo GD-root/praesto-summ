@@ -175,6 +175,7 @@ export function viewCorpo(): string {
   h += '<div class="list">' + MIN.contagens.map((f) =>
     '<div class="item cnt"><div class="txt"><div class="t">' + f.nome + '</div></div><div class="stp"><button type="button" class="btn" data-corpo="' + f.id + '" data-d="-1" aria-label="Menos ' + f.nome + '"' + (c[f.id] <= 0 ? " disabled" : "") + ">−</button><b>" + c[f.id] +
     '</b><button type="button" class="btn" data-corpo="' + f.id + '" data-d="1" aria-label="Mais ' + f.nome + '"' + (c[f.id] >= f.max ? " disabled" : "") + ">+</button></div></div>").join("") + "</div>";
+  h += '<div class="zerar"><button type="button" class="btn" data-corpo-zerar="1">Recomeçar a equipe</button><small>Volta ao padrão para montar a procissão de novo.</small></div>';
   MIN.grupos.forEach((g) => (h += '<p class="eyebrow">' + g.nome + "</p>" + chipsHTML(g.opcoes, c) + (g.nome === "Quem celebra" ? '<p class="lead">Quem preside é o padre ou o bispo; marque também o diácono, se houver.</p>' : "")));
   h += '<h2>Procissão de entrada</h2><p class="lead">' + p.total + " pessoas, da frente para o fim. Cor litúrgica dos ministros ordenados hoje: " + esc(r.cor[1].toLowerCase()) + ".</p>";
   if (p.notas.length) h += avisos(p.notas);

@@ -59,7 +59,7 @@ function roteiroBencao(b: Bencao): string {
       return passo(s.t, s.p, uso, i + 1);
     }).join("") + "</div>";
   } else h += '<div class="list">' + passo("Abrir o Ritual nesta página", f.p, "Esta forma segue o texto da página indicada.", 1) + "</div>";
-  h += '<button type="button" class="ri-abrir" data-ri-bencao="' + BENCAOS.indexOf(b) + '"><b>Montar roteiro para imprimir</b><span>Esta bênção, o que preparar e os avisos do dia, em PDF ou CSV.</span></button>';
+  h += '<button type="button" class="ri-abrir" data-ri-bencao="' + BENCAOS.indexOf(b) + '"><b>Imprimir esta bênção</b><span>O roteiro, o que preparar e os avisos do dia, em PDF ou CSV.</span></button>';
   h += '<p class="rb-voltar"><a href="#ritual">Ver todas as bênçãos</a></p>';
   return h + NOTA;
 }

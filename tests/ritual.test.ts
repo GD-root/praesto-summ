@@ -1,10 +1,10 @@
 /* Ritual de Bênçãos: dados, busca, roteiro para imprimir e as bênçãos sugeridas pela Ajuda do Céu. */
 import { describe, expect, it } from "vitest";
 import { BENCAOS, LEITURAS, buscarRitual } from "../src/telas/ritual";
-import { csvRoteiro, htmlImpressao, linhasRoteiro, type PedidoRoteiro } from "../src/roteiro-impresso";
+import { csvRoteiro, htmlImpressao, linhasRoteiro, vesperaDe, type PedidoRoteiro } from "../src/roteiro-impresso";
 import { CONFIG_PRAESTO } from "../src/assistente-praesto";
 
-const base: PedidoRoteiro = { data: "2026-12-25", bencao: -1, forma: 0, turibulo: true, adoracao: true, ambulas: 3, equipe: "Coroinhas", avisos: true, colorido: true, procissao: true, palio: false };
+const base: PedidoRoteiro = { data: "2026-12-25", vespera: false, bencao: -1, forma: 0, prep: true, missal: true, ministerios: true, adoracao: true, palio: false, avisos: true, info: "", colorido: true };
 
 describe("Ritual de Bênçãos", () => {
   it("tem as 54 bênçãos, cada uma com página e ao menos uma forma", () => {
@@ -28,23 +28,47 @@ describe("Ritual de Bênçãos", () => {
   });
 });
 
-describe("Roteiro para imprimir", () => {
-  it("Missa com turíbulo, adoração, âmbulas, equipe e avisos", () => {
-    const av = [{ id: "x", data: "2026-12-25", texto: "Caldeirinha para a aspersão" }];
-    const { titulo, linhas } = linhasRoteiro(base, av);
+const corpo = { coroinhas: 4, acolitos: 2, ministros: 0, leitores: 1, conc: 0, diacono: 0, cruz: 1, tochas: 1, incenso: 1 };
+const ctx = (extra = {}) => ({ avisos: [{ id: "x", data: "2026-12-25", texto: "Caldeirinha para a aspersão" }], corpo: { ...corpo, ...extra }, marcados: { calice: 1 as const, sineta: 1 as const } });
+
+describe("PDF da Missa", () => {
+  it("Missa com preparação, Missal, Ministérios, adoração e avisos", () => {
+    const { titulo, linhas } = linhasRoteiro(base, ctx());
     expect(titulo).toBe("Natal do Senhor");
     const secoes = new Set(linhas.map((l) => l[0]));
-    for (const s of ["Roteiro do Missal", "Turíbulo e naveta: quando entram", "Adoração ao Santíssimo", "Equipe", "Avisos do dia", "Lembrete"]) expect(secoes.has(s), s).toBe(true);
-    expect(linhas.some((l) => l[3].includes("3 âmbulas"))).toBe(true);
-    expect(linhas.some((l) => /presidente/.test(l[3]) && /saída/.test(l[1]))).toBe(true);
-    expect(htmlImpressao(base, av)).toContain("<h1>Natal do Senhor</h1>");
-    expect(csvRoteiro(base, av).split("\r\n")[1]).toBe('"Seção";"Item";"Página";"Observação"');
+    for (const s of ["Roteiro do Missal", "Preparação do altar · Lembretes do dia", "Ministérios · Procissão de entrada", "Ministérios · Turíbulo e naveta: quando entram", "Ministérios · Adoração ao Santíssimo", "Ministérios · Procissão com o Santíssimo", "Avisos do dia", "Lembrete"]) expect(secoes.has(s), s).toBe(true);
+    expect(linhas.find((l) => l[1] === "Cálice")?.[5]).toBe(true);
+    expect(linhas.some((l) => l[1] === "Sineta")).toBe(true);
+    expect(linhas.some((l) => l[1] === "Chave do sacrário")).toBe(false);
+    expect(htmlImpressao({ ...base, info: "Missa do Crisma" }, ctx())).toContain('<div class="info">Missa do Crisma</div>');
+    expect(csvRoteiro(base, ctx()).split("\r\n")[1]).toBe('"Seção";"Item";"Página";"Observação"');
   });
-  it("bênção do Ritual, sem turíbulo", () => {
-    const { titulo, linhas } = linhasRoteiro({ ...base, bencao: 16, turibulo: false, adoracao: false }, []);
+  it("só o que foi escolhido; turíbulo só com incenso em Ministérios", () => {
+    const { linhas } = linhasRoteiro({ ...base, missal: false, ministerios: false }, ctx({ incenso: 0 }));
+    expect(linhas.some((l) => l[0] === "Roteiro do Missal")).toBe(false);
+    expect(linhas.some((l) => l[0].startsWith("Ministérios"))).toBe(false);
+    expect(linhas.some((l) => l[1].startsWith("Turíbulo"))).toBe(false);
+    expect(linhas.some((l) => l[1] === "Cruz processional")).toBe(true);
+  });
+  it("sábado depois das 15h já é a Missa do domingo; 24/12 à tarde, a vigília do Natal", () => {
+    expect(vesperaDe("2026-12-26")).not.toBeNull();
+    expect(vesperaDe("2026-12-22")).toBeNull();
+    const v = linhasRoteiro({ ...base, data: "2026-12-24", vespera: true }, ctx());
+    expect(v.titulo).toBe("Natal do Senhor · Missa vespertina");
+    expect(v.linhas.find((l) => l[1].startsWith("Missa do dia"))?.[2]).toBe("126");
+  });
+  it("bênção do Ritual", () => {
+    const { titulo, linhas } = linhasRoteiro({ ...base, bencao: 16 }, ctx());
     expect(titulo).toBe("Bênção de uma nova casa");
     expect(linhas.some((l) => l[0] === "Roteiro da bênção")).toBe(true);
-    expect(linhas.some((l) => l[0].startsWith("Turíbulo"))).toBe(false);
+    expect(linhas.some((l) => l[0].startsWith("Ministérios"))).toBe(false);
+  });
+  it("procissão com os bonequinhos e pálio no PDF", () => {
+    const h = htmlImpressao({ ...base, palio: true }, ctx());
+    expect(h).toContain("↑ Altar");
+    expect(h).toContain('class="palio"');
+    expect(h).toContain('<svg class="fo"');
+    expect(htmlImpressao({ ...base, ministerios: false }, ctx())).not.toContain("↑ Altar");
   });
 });
 
@@ -67,20 +91,3 @@ describe("Ajuda do Céu sugere a bênção certa", () => {
   });
 });
 
-describe("PDF com desenhos e procissão", () => {
-  const corpo = { coroinhas: 4, acolitos: 2, ministros: 0, leitores: 1, conc: 0, diacono: 0 };
-  it("objetos com desenho, cruz e tochas sempre, turíbulo só se for usar", () => {
-    const sem = linhasRoteiro({ ...base, turibulo: false, adoracao: false }, []).linhas;
-    expect(sem.some((l) => l[1] === "Cruz processional")).toBe(true);
-    expect(sem.some((l) => l[1].startsWith("Turíbulo"))).toBe(false);
-    expect(sem.filter((l) => l[4]).length).toBeGreaterThan(15);
-  });
-  it("procissão de entrada e, com adoração e pálio, a procissão com o Santíssimo", () => {
-    const h = htmlImpressao({ ...base, palio: true }, [], corpo);
-    expect(h).toContain("Procissão de entrada");
-    expect(h).toContain("Procissão com o Santíssimo");
-    expect(h).toContain('class="palio"');
-    expect(h).toContain('<svg class="fo"');
-    expect(htmlImpressao({ ...base, procissao: false }, [], corpo)).not.toContain("↑ Altar");
-  });
-});
