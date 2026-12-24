@@ -165,7 +165,7 @@ function procHTML(p: PedidoRoteiro, ctx: Contexto, qual: "entrada" | "santissimo
 
 const COR_HEX: Record<string, string> = { roxo: "#6d3fa6", verde: "#2f7d4d", vermelho: "#b3261e", branco: "#a8841c", rosa: "#c2507a", preto: "#333333", varia: "#a8841c" };
 
-/** Página pronta para imprimir ou salvar como PDF. */
+/** Página pronta para imprimir ou salvar como PDF. Pintada na cor litúrgica do dia (no branco das festas, dourado). */
 export function htmlImpressao(p: PedidoRoteiro, ctx: Contexto): string {
   const { titulo, sub, cor, corDia, linhas } = linhasRoteiro(p, ctx);
   const ac = p.colorido ? COR_HEX[cor] || "#8a6a1c" : "#222222";
@@ -186,7 +186,7 @@ export function htmlImpressao(p: PedidoRoteiro, ctx: Contexto): string {
   const info = p.info.trim() ? '<div class="info">' + esc(p.info.trim()) + "</div>" : "";
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + " · Praesto Sum</title><style>" +
     "@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font:11pt/1.4 Georgia,'Times New Roman',serif;color:#1d1b18;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-    "header{border-bottom:3px solid " + ac + ";padding-bottom:8px;margin-bottom:10px;text-align:center}" +
+    "header{border-bottom:3px solid " + ac + ";padding:10px 12px 8px;margin-bottom:10px;text-align:center;border-radius:10px 10px 0 0;background:" + (p.colorido ? ac + "14" : "transparent") + "}" +
     "header .app{font:700 9pt/1 Arial,sans-serif;letter-spacing:.2em;color:" + ac + ";text-transform:uppercase}" +
     "h1{margin:6px 0 4px;font-size:20pt}header p{margin:0;font:10pt Arial,sans-serif;color:#555}" +
     "section{break-inside:auto;margin-top:12px}h2{text-align:center;break-after:avoid-page;page-break-after:avoid;font:700 10pt Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:" + ac + ";margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #ddd}" +
