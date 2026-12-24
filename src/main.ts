@@ -356,15 +356,16 @@ function formaPadrao(bencao: number, missa: boolean): number {
 }
 function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
   /* tudo começa desmarcado: a pessoa escolhe o que vai no PDF */
-  return { data, vespera: false, modo: bencao >= 0 ? "bencao" : "", missa: false, bencao, forma: formaPadrao(bencao, bencao < 0), prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
+  return { data, vespera: false, modo: bencao >= 0 ? "bencao" : "missa", missa: bencao < 0, bencao, forma: formaPadrao(bencao, bencao < 0), prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
 }
 function lerForm(): void {
   const marcado = (id: string, padrao: boolean) => { const x = document.getElementById(id) as HTMLInputElement | null; return x ? x.checked : padrao; };
   const data = el<HTMLInputElement>("ri-data").value;
-  const modo = (riCorpo.querySelector<HTMLInputElement>('input[name="ri-modo"]:checked')?.value ?? "") as PedidoRoteiro["modo"];
+  const modo = el<HTMLSelectElement>("ri-modo").value as PedidoRoteiro["modo"];
   const sel = document.getElementById("ri-cel") as HTMLSelectElement | null;
-  /* ao trocar entre Missa e Bênção, a bênção escolhida recomeça */
-  const bencao = modo !== pedido.modo ? -1 : sel ? +sel.value : -1;
+  /* ao trocar para Bênção, já fica a primeira da lista; ao voltar para Missa, "Sem bênção" */
+  const primeira = +(BENCAOS.map((x, i) => [x.curto, i] as [string, number]).sort((a, c) => a[0].localeCompare(c[0], "pt-BR"))[0][1]);
+  const bencao = modo !== pedido.modo ? (modo === "bencao" ? (pedido.bencao >= 0 ? pedido.bencao : primeira) : pedido.bencao) : sel ? +sel.value : -1;
   const missa = modo === "missa";
   const mudouDia = ehISO(data) && data !== pedido.data, mudouCel = bencao !== pedido.bencao || modo !== pedido.modo;
   const antes = JSON.stringify([pedido.ministerios, pedido.adoracao]);
@@ -414,7 +415,7 @@ ri.addEventListener("click", (e) => {
     riCorpo.querySelector(".av-msg")?.remove();
     const m = document.createElement("p");
     m.className = "av-msg"; m.setAttribute("role", "status");
-    m.textContent = nadaMissa ? "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios." : pedido.modo === "bencao" ? "Escolha qual bênção vai no PDF." : "Escolha o que vai ser impresso: a Missa ou uma bênção.";
+    m.textContent = nadaMissa ? "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios." : "Escolha a bênção que vai no PDF.";
     riCorpo.querySelector(".ri-ops")?.before(m);
     return;
   }
