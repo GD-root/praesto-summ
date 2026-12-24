@@ -17,6 +17,8 @@ export interface PedidoRoteiro {
   data: string;
   /** Missa vespertina (depois das 15h): já é a do domingo ou da solenidade do dia seguinte */
   vespera: boolean;
+  /** o que a pessoa escolheu: a Missa (com bênção opcional) ou só uma bênção; "" = ainda nada */
+  modo: "" | "missa" | "bencao";
   /** Santa Missa do dia no PDF */
   missa: boolean;
   /** -1 = sem bênção; senão, a bênção do Ritual (sozinha ou junto com a Missa) */
@@ -254,15 +256,17 @@ export function formRoteiroHTML(p: PedidoRoteiro, ctx: Contexto): string {
   const b = p.bencao >= 0 ? BENCAOS[p.bencao] : undefined;
   /* bênçãos pelo nome curto, em ordem alfabética, para achar mais fácil */
   const lista = BENCAOS.map((x, i) => [x.curto, i] as [string, number]).sort((a, c) => a[0].localeCompare(c[0], "pt-BR"));
-  const opsMissa = '<option value="1"' + (p.missa ? " selected" : "") + '>Santa Missa</option><option value="0"' + (p.missa ? "" : " selected") + ">Sem Missa</option>";
-  const opsBencao = '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Nenhuma</option>" + lista.map(([n, i]) => '<option value="' + i + '"' + (p.bencao === i ? " selected" : "") + ">" + esc(n) + "</option>").join("");
+  const opsBencao = (vazio: string) => '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">" + vazio + "</option>" + lista.map(([n, k]) => '<option value="' + k + '"' + (p.bencao === k ? " selected" : "") + ">" + esc(n) + "</option>").join("");
+  const modo = (v: string, t: string, sub: string) => '<label><input type="radio" name="ri-modo" value="' + v + '"' + (p.modo === v ? " checked" : "") + "><span>" + t + "<small>" + sub + "</small></span></label>";
   const preparados = Object.keys(ctx.marcados).length, equipe = (ctx.corpo.coroinhas || 0) + (ctx.corpo.acolitos || 0);
   let h = '<p class="lead">Imprima o roteiro da Missa do dia com tudo explicado: a preparação do altar, o roteiro do Missal e os Ministérios com a procissão. Salve em PDF ou, se quiser, abra numa planilha.</p>' +
     '<div class="ri-atencao"><b>Antes de gerar</b><span>Organize a <a href="#objetos">Preparação do altar</a> e os <a href="#corpo">Ministérios</a> do dia: o PDF usa o que estiver marcado lá. O roteiro do Missal sai sozinho.</span>' +
     "<small>Agora: " + preparados + (preparados === 1 ? " item marcado" : " itens marcados") + " na Preparação · " + equipe + " coroinhas e acólitos em Ministérios</small></div>" +
     '<label class="av-rot" for="ri-data">Dia</label><input type="date" id="ri-data" class="ri-campo" value="' + esc(p.data) + '">' +
-    '<div class="ri-dupla"><label><span class="av-rot">Missa</span><select id="ri-missa" class="ri-campo">' + opsMissa + "</select></label>" +
-    '<label><span class="av-rot">Bênção</span><select id="ri-cel" class="ri-campo">' + opsBencao + "</select></label></div>";
+    '<p class="av-rot">O que vai ser impresso</p><div class="ri-hora ri-modo" role="radiogroup" aria-label="Missa ou bênção">' +
+    modo("missa", "Missa", "Com uma bênção, se quiser") + modo("bencao", "Bênção", "Só a bênção escolhida") + "</div>";
+  if (p.modo === "missa") h += '<label class="av-rot" for="ri-cel">Bênção junto com a Missa (opcional)</label><select id="ri-cel" class="ri-campo">' + opsBencao("Nenhuma") + "</select>";
+  if (p.modo === "bencao") h += '<label class="av-rot" for="ri-cel">Qual bênção</label><select id="ri-cel" class="ri-campo">' + opsBencao("Escolha a bênção") + "</select>";
   if (p.missa && am) h += '<div class="ri-hora" role="radiogroup" aria-label="Horário da Missa">' +
     '<label><input type="radio" name="ri-hora" value="0"' + (p.vespera ? "" : " checked") + "><span>Antes das 15h<small>" + esc(r.titulo) + "</small></span></label>" +
     '<label><input type="radio" name="ri-hora" value="1"' + (p.vespera ? " checked" : "") + "><span>Depois das 15h<small>" + esc(am.titulo) + " (Missa vespertina)</small></span></label></div>";

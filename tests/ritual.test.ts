@@ -4,7 +4,7 @@ import { BENCAOS, LEITURAS, buscarRitual } from "../src/telas/ritual";
 import { csvRoteiro, htmlImpressao, linhasRoteiro, vesperaDe, type PedidoRoteiro } from "../src/roteiro-impresso";
 import { CONFIG_PRAESTO } from "../src/assistente-praesto";
 
-const base: PedidoRoteiro = { data: "2026-12-25", vespera: false, missa: true, bencao: -1, forma: 0, prep: true, missal: true, ministerios: true, adoracao: true, palio: false, avisos: true, info: "", colorido: true };
+const base: PedidoRoteiro = { data: "2026-12-25", vespera: false, modo: "missa", missa: true, bencao: -1, forma: 0, prep: true, missal: true, ministerios: true, adoracao: true, palio: false, avisos: true, info: "", colorido: true };
 
 describe("Ritual de Bênçãos", () => {
   it("tem as 54 bênçãos, cada uma com página e ao menos uma forma", () => {

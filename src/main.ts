@@ -356,17 +356,22 @@ function formaPadrao(bencao: number, missa: boolean): number {
 }
 function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
   /* tudo começa desmarcado: a pessoa escolhe o que vai no PDF */
-  return { data, vespera: false, missa: bencao < 0, bencao, forma: formaPadrao(bencao, bencao < 0), prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
+  return { data, vespera: false, modo: bencao >= 0 ? "bencao" : "", missa: false, bencao, forma: formaPadrao(bencao, bencao < 0), prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
 }
 function lerForm(): void {
   const marcado = (id: string, padrao: boolean) => { const x = document.getElementById(id) as HTMLInputElement | null; return x ? x.checked : padrao; };
-  const data = el<HTMLInputElement>("ri-data").value, bencao = +(el<HTMLSelectElement>("ri-cel").value);
-  const missa = el<HTMLSelectElement>("ri-missa").value === "1";
-  const mudouDia = ehISO(data) && data !== pedido.data, mudouCel = bencao !== pedido.bencao || missa !== pedido.missa;
+  const data = el<HTMLInputElement>("ri-data").value;
+  const modo = (riCorpo.querySelector<HTMLInputElement>('input[name="ri-modo"]:checked')?.value ?? "") as PedidoRoteiro["modo"];
+  const sel = document.getElementById("ri-cel") as HTMLSelectElement | null;
+  /* ao trocar entre Missa e Bênção, a bênção escolhida recomeça */
+  const bencao = modo !== pedido.modo ? -1 : sel ? +sel.value : -1;
+  const missa = modo === "missa";
+  const mudouDia = ehISO(data) && data !== pedido.data, mudouCel = bencao !== pedido.bencao || modo !== pedido.modo;
   const antes = JSON.stringify([pedido.ministerios, pedido.adoracao]);
-  if (mudouDia) { const info = pedido.info, cores = pedido.colorido; pedido = { ...pedidoPadrao(data, bencao), info, colorido: cores }; }
+  if (mudouDia) { const info = pedido.info, cores = pedido.colorido; pedido = { ...pedidoPadrao(data, bencao), modo, info, colorido: cores }; }
   pedido.bencao = bencao;
   pedido.missa = missa;
+  pedido.modo = modo;
   const f = document.getElementById("ri-forma") as HTMLSelectElement | null;
   pedido.forma = mudouCel || !f ? formaPadrao(bencao, missa) : +f.value;
   if (!mudouDia) {
@@ -409,7 +414,7 @@ ri.addEventListener("click", (e) => {
     riCorpo.querySelector(".av-msg")?.remove();
     const m = document.createElement("p");
     m.className = "av-msg"; m.setAttribute("role", "status");
-    m.textContent = nadaMissa ? "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios." : "Escolha a Santa Missa, uma bênção ou as duas.";
+    m.textContent = nadaMissa ? "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios." : pedido.modo === "bencao" ? "Escolha qual bênção vai no PDF." : "Escolha o que vai ser impresso: a Missa ou uma bênção.";
     riCorpo.querySelector(".ri-ops")?.before(m);
     return;
   }
