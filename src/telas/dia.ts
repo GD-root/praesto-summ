@@ -49,7 +49,7 @@ export function passosMissa(r: DiaLiturgico): [string, string | number, string][
 }
 
 export function viewRoteiro(): string {
-  const dt = dataSel(), r = diaLiturgico(dt), t = r.tempo, s = r.santo;
+  const dt = dataSel(), r = diaLiturgico(dt);
   let h = '<p class="lead">Como deixar o Missal marcado para a Missa da data escolhida: as páginas e a ordem em que abrir. O cálculo segue o calendário do Missal para o Brasil e funciona para qualquer ano.</p>';
   h += diaHTML(r, dt, true);
   if (!r.semMissa) h += '<h2>Roteiro do Missal</h2><div class="list">' + passosMissa(r).map((x, i) => passo(x[0], x[1], x[2], i + 1)).join("") + "</div>";

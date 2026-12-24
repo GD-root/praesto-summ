@@ -81,7 +81,7 @@ describe("Ajuda do Céu sugere a bênção certa", () => {
     ["bênção para minha mãe grávida", "Bênção da mulher antes ou depois do parto"],
     ["benzer a casa nova", "Bênção de uma nova casa"],
     ["bênção do terço", "Bênção dos terços"],
-  ])("%s", (q, nome) => {
+  ])("%s", (q: string, nome: string) => {
     const r = pede(q);
     expect(r?.achados?.map((a) => a.titulo)).toContain(nome);
   });

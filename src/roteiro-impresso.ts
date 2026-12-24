@@ -2,7 +2,7 @@
    com a procissão, tudo explicado, a partir do que a equipe organizou no app. Também serve a uma
    bênção do Ritual. Sai como PDF (janela de impressão: "Salvar como PDF") ou como planilha CSV. */
 import { diaLiturgico, type DiaLiturgico } from "./liturgia/dia";
-import { dataLonga, deISO, isoDe, mais } from "./liturgia/datas";
+import { dataLonga, deISO, mais } from "./liturgia/datas";
 import { passosMissa } from "./telas/dia";
 import { OBJ, lembretes } from "./telas/preparacao";
 import { BENCAOS, type Bencao } from "./telas/ritual";
