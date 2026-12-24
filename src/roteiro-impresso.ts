@@ -84,18 +84,30 @@ export function linhasRoteiro(p: PedidoRoteiro, ctx: Contexto): { titulo: string
   let titulo = "", sub = "";
   const incenso = !!ctx.corpo.incenso || !!ctx.marcados.turibulo;
   /* a bênção entra depois da Missa (quando as duas vão juntas) ou sozinha */
+  /* a bênção vem numa seção só: o Ritual marcado, os passos, a fórmula e as leituras, cada um no seu item */
   const bencaoLinhas = () => {
     if (!b) return;
     const f = b.formas[Math.min(p.forma, b.formas.length - 1)];
-    const s1 = p.missa ? "Bênção · " + b.curto + " · " : "";
-    L.push([s1 + "O que preparar", "Ritual de Bênçãos marcado", String(f.p), "Leve o livro aberto na página da bênção" + (b.formas.length > 1 ? " (" + f.nome.toLowerCase() + ")" : "") + "."]);
-    b.preparar.forEach((x) => L.push([s1 + "O que preparar", x, "", "Deixe à mão, perto de quem preside.", /aspers/i.test(x) ? "caldeirinha" : /turíbulo/i.test(x) ? "turibulo" : undefined]));
+    const sec = p.missa ? b.nome : "Roteiro da bênção";
+    L.push([sec, "Ritual de Bênçãos marcado", String(f.p), "Leve o livro aberto na página da bênção" + (b.formas.length > 1 ? " (" + f.nome.toLowerCase() + ")" : "") + "."]);
+    /* sozinha, a bênção diz o que separar; com a Missa, isso já está na preparação do altar */
+    if (!p.missa) b.preparar.forEach((x) => L.push([sec, x, "", "Deixe à mão, perto de quem preside.", /aspers/i.test(x) ? "caldeirinha" : /turíbulo/i.test(x) ? "turibulo" : undefined]));
+    const leituras = () => f.leit.forEach((l) => L.push([sec, "Leitura: " + l.r, l.ap ? String(l.ap) : "", (l.t ? "“" + l.t + "”. " : "") + (l.ap ? "Texto no Apêndice do Ritual." : "Texto no Lecionário ou na Bíblia.")]));
     if (f.partes.length) f.partes.forEach((x) => {
-      let obs = x.d + (x.n ? " (n. " + x.n + ")" : "");
-      if (x.t === "Leitura da Palavra" && f.leit.length) obs += " Leituras indicadas: " + f.leit.map((l) => l.r + (l.ap ? " (p. " + l.ap + ")" : "")).join("; ") + ".";
-      L.push([s1 + "Roteiro da bênção", x.t, String(x.p), obs]);
+      const nome = x.t === "Oração de bênção" ? "Fórmula da bênção" : x.t;
+      L.push([sec, nome, String(x.p), x.d + (x.n ? " (n. " + x.n + ")" : "")]);
+      if (x.t === "Leitura da Palavra") leituras();
     });
-    else L.push([s1 + "Roteiro da bênção", "Seguir o texto do Ritual", String(f.p), p.missa ? "Na Missa, a bênção entra no momento que o Ritual indica nesta página." : "Esta forma segue o texto da página indicada."]);
+    else {
+      L.push([sec, p.missa ? "Momento da bênção na Missa" : "Seguir o texto do Ritual", String(f.p), p.missa ? "A bênção entra no momento que o Ritual indica nesta página (em geral, depois da homilia ou antes da bênção final)." : "Esta forma segue o texto da página indicada."]);
+      L.push([sec, "Fórmula da bênção", String(f.p), "A oração de bênção está nesta mesma parte do Ritual."]);
+      if (f.leit.length) leituras();
+      else {
+        /* dentro da Missa, as leituras podem ser as do dia ou as que o Ritual indica para esta bênção */
+        const base = b.formas.find((x) => x.leit.length);
+        if (base) base.leit.forEach((l) => L.push([sec, "Leitura (opção): " + l.r, l.ap ? String(l.ap) : "", (l.t ? "“" + l.t + "”. " : "") + "Indicada pelo Ritual para esta bênção. Na Missa, quem decide as leituras é o presidente."]));
+      }
+    }
   };
   if (!p.missa && b) {
     const f = b.formas[Math.min(p.forma, b.formas.length - 1)];
