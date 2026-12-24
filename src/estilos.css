@@ -728,3 +728,6 @@ body:not([data-tela="inicio"]) .topo .av-btn{display:none}
 .ri-dupla{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;margin-top:10px}
 .ri-dupla label{display:flex;flex-direction:column;min-width:0}
 .ri-mini{display:block;text-align:center;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:3px}
+/* link para o Guia do Praesto Sum no Notion */
+.sobre .guia{margin-top:10px;margin-bottom:10px;font-size:13.5px}
+.sobre .guia a{color:var(--rubrica);font-weight:700;text-decoration:underline;text-underline-offset:3px}
