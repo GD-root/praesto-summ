@@ -731,3 +731,5 @@ body:not([data-tela="inicio"]) .topo .av-btn{display:none}
 /* link para o Guia do Praesto Sum no Notion */
 .sobre .guia{margin-top:10px;margin-bottom:10px;font-size:13.5px}
 .sobre .guia a{color:var(--rubrica);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* ícone do Veritas no atalho: já tem moldura dourada e cantos próprios */
+.ponte img[src="veritas.png"]{border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 6px #0006)}
