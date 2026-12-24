@@ -9,9 +9,9 @@ import { carregarDadosGrandes, dadosGrandesProntos } from "./dados-grandes";
 import { caixaHTML, quadroDia, rotuloData } from "./telas/dia";
 import { MIN } from "./telas/ministerios";
 import { deISO, ehISO, hojeISO, isoDe, mais } from "./liturgia/datas";
-import { CHAVE_CORPO, CHAVE_OBJETOS, CORPO_PADRAO, estado, gravar, ler } from "./estado";
+import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
-import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisoFixoHTML, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
+import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisoFixoHTML, pendentes, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
 import { ehIOS } from "./instalar";
 import { montarAssistente } from "./assistente";
 import { CONFIG_PRAESTO } from "./assistente-praesto";
@@ -176,15 +176,11 @@ lerFotos().then((f) => { estado.fotos = f; if (Object.keys(f).length) { render()
 /** Enquanto houver aviso não concluído, ele fica fixado no alto e o botão "Avisos" sai de cena;
     quando o último é concluído, o aviso some do alto e o botão volta para o seu canto. */
 const avFixo = el<HTMLElement>("av-fixo");
-let avTinhaFixo: boolean | null = null;
 function fixarAviso(): void {
   const h = avisoFixoHTML(estado.avisos, hojeISO(), estado.fotos);
   avFixo.innerHTML = h;
   avFixo.hidden = !h;
-  avBtn.hidden = !!h;
-  /* o botão volta com uma pequena animação quando o último aviso pendente é concluído */
-  if (avTinhaFixo === true && !h) { avBtn.classList.remove("volta"); void avBtn.offsetWidth; avBtn.classList.add("volta"); }
-  avTinhaFixo = !!h;
+  /* o sino fica sempre no Início; a bolinha na cor do tempo litúrgico mostra que há aviso pendente */
 }
 avFixo.addEventListener("click", (e) => {
   const f = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
@@ -192,13 +188,13 @@ avFixo.addEventListener("click", (e) => {
   if ((e.target as Element).closest("[data-avisos]")) abrirAvisos();
 });
 
-/** número no botão: avisos do dia que está sendo preparado */
+/** bolinha no sino: há aviso ainda não concluído */
 function contarAvisos(): void {
   fixarAviso();
-  const n = avisosDoDia(estado.avisos, estado.calSel || hojeISO()).length;
+  const n = pendentes(estado.avisos).length;
   avNum.hidden = !n;
-  avNum.textContent = String(n);
-  avBtn.setAttribute("aria-label", "Avisos e anotações" + (n ? ", " + n + (n > 1 ? " avisos" : " aviso") + " para este dia" : ""));
+  avNum.textContent = "";
+  avBtn.setAttribute("aria-label", "Avisos e anotações" + (n ? ", " + n + (n > 1 ? " avisos pendentes" : " aviso pendente") : ""));
 }
 function gravarAvisos(): void {
   gravar(CHAVE_AVISOS, estado.avisos);
@@ -529,12 +525,17 @@ view.addEventListener("click", (e) => {
   if (info) { e.preventDefault(); abrirGlos(info.dataset.glos!); return; }
   const g = alvo.closest<SVGGElement>("g[data-obj]");
   if (g) { marcar(g.dataset.obj!, !estado.marcados[g.dataset.obj!]); return; }
-  const zr = alvo.closest<HTMLButtonElement>("[data-corpo-zerar]");
+  const zr = alvo.closest<HTMLButtonElement>("[data-zerar]");
   if (zr) {
     /* pede um segundo toque, sem janela de confirmação */
-    if (!zr.classList.contains("conf")) { zr.classList.add("conf"); zr.textContent = "Toque de novo para recomeçar"; return; }
-    estado.corpo = { ...CORPO_PADRAO, ministros: 0 };
-    gravar(CHAVE_CORPO, estado.corpo);
+    if (!zr.classList.contains("conf")) { zr.classList.add("conf"); zr.textContent = "Tocar de novo para zerar"; return; }
+    if (zr.dataset.zerar === "objetos") { estado.marcados = {}; gravar(CHAVE_OBJETOS, estado.marcados); }
+    else {
+      const c = { ...estado.corpo };
+      for (const k of Object.keys(c)) c[k] = 0;
+      estado.corpo = c;
+      gravar(CHAVE_CORPO, estado.corpo);
+    }
     manter();
     return;
   }
