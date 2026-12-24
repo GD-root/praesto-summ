@@ -39,7 +39,8 @@
       <input id="busca" type="search" autocomplete="off" placeholder="Buscar no Missal e na IGMR: Advento, Teresa, incenso…" aria-label="Buscar no Missal">
       <button type="button" id="limpar" hidden>Limpar</button>
     </form>
-    <nav class="tabs" aria-label="Seções do guia">
+    <a class="livro-ritual" id="livro-ritual" href="#ritual" aria-label="Abrir o Ritual de Bênçãos" title="Ritual de Bênçãos"><span aria-hidden="true"></span></a>
+    <nav class="tabs" id="tabs-missal" aria-label="Seções do guia">
       <a href="#roteiro" data-tab="roteiro">Roteiro</a>
       <a href="#prefacios" data-tab="prefacios">Prefácios</a>
       <a href="#oracoes" data-tab="oracoes">Orações</a>
@@ -47,6 +48,13 @@
       <a href="#santos" data-tab="santos">Santos</a>
       <a href="#mapa" data-tab="mapa">Mapa</a>
       <a href="#igmr" data-tab="igmr">IGMR</a>
+    </nav>
+    <nav class="tabs" id="tabs-ritual" aria-label="Seções do Ritual de Bênçãos" hidden>
+      <a href="#ritual" data-tab="ritual">Bênçãos</a>
+      <a href="#ritual-leituras" data-tab="ritual-leituras">Leituras</a>
+      <a href="#ritual-salmos" data-tab="ritual-salmos">Salmos</a>
+      <a href="#ritual-orientacoes" data-tab="ritual-orientacoes">Orientações</a>
+      <a href="#ritual-mapa" data-tab="ritual-mapa">Mapa</a>
     </nav>
     </div>
   </div>
@@ -75,6 +83,13 @@
     <div id="av-corpo" class="glos-corpo av-corpo"></div>
   </dialog>
 
+  <dialog id="ri" class="glos av ri" aria-labelledby="ri-tit">
+    <div class="glos-top">
+      <h2 id="ri-tit">Roteiro para imprimir</h2>
+      <button type="button" class="glos-x" id="ri-x" aria-label="Fechar">×</button>
+    </div>
+    <div class="glos-corpo av-corpo" id="ri-corpo"></div>
+  </dialog>
   <dialog id="foto-v" class="foto-v" aria-label="Foto do aviso"><img id="foto-v-img" alt="Foto do aviso"><button type="button" class="glos-x" aria-label="Fechar">×</button></dialog>
 
   <!-- Botão redondo da Preparação: "O que é cada objeto" -->

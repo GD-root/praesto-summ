@@ -618,3 +618,42 @@ body[data-tela="objetos"] .ast-btn{display:none}
 .av-item.fixo p{font-weight:600}
 .av-selo{float:right;margin:0 0 4px 8px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--rubrica);color:var(--bg)}
 .av-item.atrasado .av-selo{background:#b3261e;color:#fff}
+
+/* ---------- Ritual de Bênçãos ---------- */
+/* livrinho vermelho, discreto, ao lado da busca do Missal: abre o Ritual; no Ritual, volta ao Missal */
+#missal-bar:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#missal-bar>nav{grid-column:1 / -1}
+.livro-ritual{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);opacity:.88}
+.livro-ritual:hover,.livro-ritual.on{opacity:1}
+.livro-ritual.on{border-color:color-mix(in srgb,#b3261e 55%,transparent);background:color-mix(in srgb,#b3261e 10%,var(--surface))}
+.livro-ritual span{position:relative;display:block;width:17px;height:22px;border-radius:2px 4px 4px 2px;background:linear-gradient(135deg,#c0322a,#7a1712);box-shadow:inset -2px 0 0 #f1e3c2}
+.livro-ritual span::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#5e100c;border-radius:2px 0 0 2px}
+.livro-ritual span::after{content:"";position:absolute;left:5px;top:6px;width:9px;height:9px;background:linear-gradient(#e2c283,#e2c283) 50% 0/2px 100% no-repeat,linear-gradient(#e2c283,#e2c283) 0 3px/100% 2px no-repeat}
+#tabs-ritual[hidden],#tabs-missal[hidden]{display:none}
+.rb-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sombra);padding:16px 18px;text-align:center}
+.rb-card .txt{flex:1}
+.rb-card .eyebrow{margin:0 0 4px}
+.rb-card h3{margin:0;font-family:var(--display);font-size:19px;line-height:1.25}
+.rb-card small{color:var(--muted);font-size:13px}
+.rb-card .pg{font-size:30px}
+.rb-prep{text-align:center}
+.rb-prep p{margin:0}
+.rb-formas{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px}
+.rb-formas button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.rb-formas button[aria-pressed="true"]{border-color:transparent;background:color-mix(in srgb,var(--rubrica) 18%,var(--surface));color:var(--rubrica)}
+.rb-n{display:block;margin-top:4px;font-size:12.5px;color:var(--rubrica)}
+.rb-voltar{text-align:center;margin:14px 0 0}
+.rb-voltar a{color:var(--rubrica);font-weight:700}
+
+/* ---------- Roteiro para imprimir ---------- */
+.ri-abrir{display:flex;flex-direction:column;gap:3px;width:100%;margin:16px 0 4px;padding:14px 16px;border-radius:18px;border:1px solid color-mix(in srgb,var(--rubrica) 40%,transparent);background:color-mix(in srgb,var(--rubrica) 9%,var(--surface));color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.ri-abrir b{font-size:15.5px;color:var(--rubrica)}
+.ri-abrir span{font-size:13px;color:var(--muted)}
+.ri-campo{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.ri-ops,.ri-cores{display:flex;flex-direction:column;gap:9px;margin:10px 0;font-size:15px}
+.ri-ops label,.ri-cores label{display:flex;align-items:center;gap:9px}
+.ri-ops small{color:var(--muted)}
+.ri-ops input[type=checkbox],.ri-cores input{width:19px;height:19px;accent-color:var(--rubrica)}
+.ri-num input{width:70px;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.ri-cores{flex-direction:row;justify-content:center;gap:18px}
+.ri .lead{text-align:center}

@@ -242,6 +242,7 @@ export function janelaAvisosHTML(lista: Aviso[], hoje: string, dataPadrao: strin
   h += bloco("Pendentes de dias anteriores", s.passados.slice().reverse()) + bloco("Próximos", s.proximos) + bloco("Anotações gerais", s.gerais);
   if (s.feitos.length) h += '<details class="av-feitos"><summary>Concluídos (' + s.feitos.length + ")</summary>" + bloco("", s.feitos, " velho feito") + "</details>";
   if (s.proximos.length) h += '<p class="lead av-dica">“Lembrar às” coloca o aviso no calendário do celular, que toca o alarme na hora mesmo com o app fechado.</p>';
+  h += '<button type="button" class="ri-abrir" data-ri-abrir="1"><b>Montar roteiro para imprimir</b><span>Missa ou bênção do dia, objetos, turíbulo, âmbulas e estes avisos, em PDF ou CSV.</span></button>';
   h += '<div class="av-copia"><p>As anotações ficam só neste aparelho. Para levar a outro celular, guarde uma cópia.</p>' +
     '<button type="button" class="btn" data-av-baixar="1"' + (lista.length ? "" : " disabled") + '>Guardar cópia</button>' +
     '<label class="btn">Trazer cópia<input type="file" accept="application/json,.json" data-av-trazer="1" hidden></label></div>';

@@ -32,22 +32,27 @@ export function diaHTML(r: DiaLiturgico, dt: Date, curto = false): string {
 
 const CONFIRME = '<div class="aviso"><b>Confirme com o presidente da celebração.</b> Este guia segue o calendário geral do Brasil. O padroeiro e as festas próprias da diocese ou da comunidade, uma Missa votiva ou a escolha do celebrante por outro prefácio ou Oração Eucarística podem mudar o que se usa.</div>';
 
+/** Os passos do roteiro do Missal para um dia: [o que, página, observação]. Usado na tela e no roteiro para imprimir. */
+export function passosMissa(r: DiaLiturgico): [string, string | number, string][] {
+  const t = r.tempo, s = r.santo;
+  const pm = r.modo === "m" && s ? s.pagina : r.pagina;
+  return [
+    ["Ritos iniciais", 430, "Sinal da cruz, saudação e ato penitencial." + (r.gloria ? " Hoje se diz o Glória." : " Hoje não se diz o Glória.")],
+    ["Missa do dia: coleta, oração sobre as oferendas e depois da comunhão", pm, r.modo === "m" ? "Página do santo. A Missa do dia, na p. " + t.pagina + ", completa o que faltar." : "Deixe a fita nesta página; volta-se a ela três vezes durante a Missa."],
+    ["Liturgia da Palavra", 443, "As leituras ficam no Lecionário, não no Missal." + (r.creio ? " Hoje se diz o Creio." : " Hoje não se diz o Creio.")],
+    ["Liturgia Eucarística: preparação das oferendas", 446, ""],
+    ["Prefácio: " + r.prefacio[0], r.prefacio[1], ""],
+    ["Oração Eucarística recomendada", paginaOE(r), r.oracaoEucaristica],
+    ["Rito da comunhão", 569, "Pai-nosso, rito da paz, Cordeiro de Deus e comunhão."],
+    [r.bencao[0], r.bencao[1], "Ritos finais na p. 575. As bênçãos solenes são sempre opcionais."],
+  ];
+}
+
 export function viewRoteiro(): string {
   const dt = dataSel(), r = diaLiturgico(dt), t = r.tempo, s = r.santo;
   let h = '<p class="lead">Como deixar o Missal marcado para a Missa da data escolhida: as páginas e a ordem em que abrir. O cálculo segue o calendário do Missal para o Brasil e funciona para qualquer ano.</p>';
   h += diaHTML(r, dt, true);
-  if (!r.semMissa) {
-    const pm = r.modo === "m" && s ? s.pagina : r.pagina;
-    h += '<h2>Roteiro do Missal</h2><div class="list">' +
-      passo("Ritos iniciais", 430, "Sinal da cruz, saudação e ato penitencial." + (r.gloria ? " Hoje se diz o Glória." : " Hoje não se diz o Glória."), 1) +
-      passo("Missa do dia: coleta, oração sobre as oferendas e depois da comunhão", pm, r.modo === "m" ? "Página do santo. A Missa do dia, na p. " + t.pagina + ", completa o que faltar." : "Deixe a fita nesta página; volta-se a ela três vezes durante a Missa.", 2) +
-      passo("Liturgia da Palavra", 443, "As leituras ficam no Lecionário, não no Missal." + (r.creio ? " Hoje se diz o Creio." : " Hoje não se diz o Creio."), 3) +
-      passo("Liturgia Eucarística: preparação das oferendas", 446, "", 4) +
-      passo("Prefácio: " + r.prefacio[0], r.prefacio[1], "", 5) +
-      passo("Oração Eucarística recomendada", paginaOE(r), r.oracaoEucaristica, 6) +
-      passo("Rito da comunhão", 569, "Pai-nosso, rito da paz, Cordeiro de Deus e comunhão.", 7) +
-      passo(r.bencao[0], r.bencao[1], "Ritos finais na p. 575. As bênçãos solenes são sempre opcionais.", 8) + "</div>";
-  }
+  if (!r.semMissa) h += '<h2>Roteiro do Missal</h2><div class="list">' + passosMissa(r).map((x, i) => passo(x[0], x[1], x[2], i + 1)).join("") + "</div>";
   return h + CONFIRME;
 }
 

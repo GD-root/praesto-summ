@@ -53,6 +53,10 @@ export interface ConfigAssistente {
   buscaHref?: (q: string) => string;
   /** chamado quando a pessoa toca num achado com ação especial */
   aoAgir?: (acao: string) => void;
+  /** recados ao abrir a conversa, depois da saudação (ex.: aviso pendente, a próxima Missa de domingo) */
+  aoAbrir?: () => Resposta[];
+  /** antes da despedida: um último lembrete (ex.: "não esqueça do aviso"); null para despedir direto */
+  antesDeSair?: () => Resposta | null;
 }
 
 /* ---------------- texto ---------------- */
@@ -235,6 +239,7 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
     rolar();
   }
 
+  let lembrou = false;
   /** A resposta do assistente para o que a pessoa escreveu. */
   function responder(q: string): Resposta {
     const n = normal(q);
@@ -243,7 +248,12 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
       return { texto: "Salve Maria! Estou aqui para ajudar. Sobre o que você quer saber?", chips: cfg.chips };
     if (/^(quero ver outros temas|outros temas|temas|menu|ajuda|opcoes|o que voce sabe)$/.test(n))
       return { texto: "Posso ajudar com estes assuntos. Toque num deles ou escreva sua dúvida:", chips: [...cfg.chips, ...cfg.temas] };
-    if (AGRADECE.test(n) || /^sim( era isso)?$/.test(n)) return { texto: cfg.despedida, fim: true };
+    if (AGRADECE.test(n) || /^sim( era isso)?$/.test(n) || /^(ja vi|tudo certo)( obrigad[oa])?$/.test(n)) {
+      /* antes de se despedir, lembra uma vez do que está pendente */
+      const lem = !lembrou && cfg.antesDeSair ? cfg.antesDeSair() : null;
+      if (lem) { lembrou = true; return lem; }
+      return { texto: cfg.despedida, fim: true };
+    }
     if (/^nao( era isso)?$/.test(n))
       return { texto: "Tudo bem! Tente escrever com outras palavras, ou veja se algum destes temas ajuda:", chips: cfg.temas };
     const esp = cfg.especial && cfg.especial(q, n);
@@ -298,15 +308,19 @@ export function montarAssistente(cfg: ConfigAssistente): { abrir: () => void; bo
   }
 
   function abrir(): void {
-    if (!msgs.childElementCount)
-      dizer({ texto: cfg.saudacao || "Salve Maria! Como posso te ajudar? Escreva sua dúvida ou toque numa das perguntas abaixo.", chips: cfg.chips });
+    if (!msgs.childElementCount) {
+      const recados = cfg.aoAbrir ? cfg.aoAbrir() : [];
+      dizer({ texto: cfg.saudacao || "Salve Maria! Como posso te ajudar? Escreva sua dúvida ou toque numa das perguntas abaixo.", chips: recados.length ? [] : cfg.chips });
+      recados.forEach((r, i) => dizer(i === recados.length - 1 ? { ...r, chips: [...new Set([...(r.chips || []), ...cfg.chips.slice(0, 4)])].slice(0, 5) } : r));
+      msgs.scrollTop = 0;
+    }
     dlg.showModal();
     if (matchMedia("(pointer: fine)").matches) campo.focus();
   }
 
   botao.addEventListener("click", abrir);
   /* toda vez que a janela fecha, a conversa recomeça do zero na próxima vez (nada fica guardado) */
-  dlg.addEventListener("close", () => { msgs.innerHTML = ""; campo.value = ""; campo.disabled = false; });
+  dlg.addEventListener("close", () => { msgs.innerHTML = ""; campo.value = ""; campo.disabled = false; lembrou = false; });
   dlg.querySelector(".ast-x")!.addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => {
     const alvo = e.target as HTMLElement;

@@ -48,6 +48,12 @@ export const estado = {
   mapaSel: 2,
   /** número aberto na aba IGMR */
   igmrSel: 0,
+  /** bênção aberta no Ritual de Bênçãos (-1 = lista) */
+  bencaoSel: -1,
+  /** forma escolhida da bênção aberta */
+  formaSel: 0,
+  /** parte aberta no Mapa do Ritual */
+  ritualMapa: 1,
   marcados: ler<Record<string, 1>>(CHAVE_OBJETOS, {}),
   /** avisos e anotações da equipe (só neste aparelho) */
   avisos: ler<Aviso[]>(CHAVE_AVISOS, []),

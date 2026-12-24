@@ -3,6 +3,7 @@ import "./estilos.css";
 import { ligarInstalar } from "./instalar";
 import { TABS, SECOES } from "./telas";
 import { viewBuscaCompleta } from "./telas/busca-texto";
+import { viewBuscaRitual } from "./telas/ritual";
 import { ligarIGMR } from "./telas/igmr";
 import { carregarDadosGrandes, dadosGrandesProntos } from "./dados-grandes";
 import { caixaHTML, quadroDia, rotuloData } from "./telas/dia";
@@ -15,6 +16,8 @@ import { ehIOS } from "./instalar";
 import { montarAssistente } from "./assistente";
 import { CONFIG_PRAESTO } from "./assistente-praesto";
 import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
+import { csvRoteiro, ehFestivo, formRoteiroHTML, htmlImpressao, nomeArquivo, type PedidoRoteiro } from "./roteiro-impresso";
+import { diaLiturgico } from "./liturgia/dia";
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -28,6 +31,8 @@ const view = el<HTMLElement>("view"), busca = el<HTMLInputElement>("busca"), lim
 const ICONE_INFO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>';
 const ICONE_VOLTAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>';
 const TITULOS: Record<string, string> = { inicio: "Praesto Sum", objetos: "Preparação", missal: "Missal", corpo: "Ministérios" };
+const tabsMissal = el<HTMLElement>("tabs-missal"), tabsRitual = el<HTMLElement>("tabs-ritual"), livroRitual = el<HTMLAnchorElement>("livro-ritual");
+const PH_MISSAL = busca.placeholder, PH_RITUAL = "Buscar no Ritual: família, terço, Sl 129…";
 
 /* ---------- Navegação ---------- */
 function rota(): string {
@@ -37,12 +42,18 @@ function rota(): string {
   const m = h.match(/^igmr-(\d{1,3})$/);
   estado.igmrSel = m ? +m[1] : 0;
   if (m) h = "igmr";
+  /* #bencao-12 abre o roteiro da bênção 12 do Ritual */
+  const b = h.match(/^bencao-(\d{1,3})$/);
+  const sel = b ? +b[1] : -1;
+  if (sel !== estado.bencaoSel) estado.formaSel = 0;
+  estado.bencaoSel = sel;
+  if (b) h = "ritual";
   return TABS[h] || SECOES[h] ? h : "inicio";
 }
 
 function render(): void {
   if (estado.seguirHoje) estado.calSel = hojeISO();
-  const t = rota(), noMissal = !!TABS[t], q = noMissal ? busca.value.trim() : "";
+  const t = rota(), noMissal = !!TABS[t], q = noMissal ? busca.value.trim() : "", noRitual = t.startsWith("ritual");
   const qd = quadroDia();
   diabox.className = "diabox cor-" + qd.cor;
   diabox.innerHTML = qd.html;
@@ -50,7 +61,15 @@ function render(): void {
   document.documentElement.dataset.cor = qd.cor;
   const sec = noMissal ? "missal" : t;
   diabox.hidden = t !== "inicio";
-  titulo.textContent = TITULOS[sec];
+  titulo.textContent = noRitual ? "Ritual de Bênçãos" : TITULOS[sec];
+  /* no Ritual, as abas e a busca são as do livro de bênçãos; o livrinho volta ao Missal */
+  tabsMissal.hidden = noRitual; tabsRitual.hidden = !noRitual;
+  if (busca.placeholder !== (noRitual ? PH_RITUAL : PH_MISSAL)) busca.placeholder = noRitual ? PH_RITUAL : PH_MISSAL;
+  busca.setAttribute("aria-label", noRitual ? "Buscar no Ritual de Bênçãos" : "Buscar no Missal");
+  livroRitual.href = noRitual ? "#roteiro" : "#ritual";
+  livroRitual.setAttribute("aria-label", noRitual ? "Voltar ao Missal" : "Abrir o Ritual de Bênçãos");
+  livroRitual.title = noRitual ? "Voltar ao Missal" : "Ritual de Bênçãos";
+  livroRitual.classList.toggle("on", noRitual);
   subtitulo.textContent = t === "inicio" ? "Sacristia" : rotuloData();
   topoEsq.innerHTML = t === "inicio" ? ICONE_INFO : ICONE_VOLTAR;
   topoEsq.setAttribute("aria-label", t === "inicio" ? "Sobre o aplicativo" : "Voltar ao início");
@@ -74,7 +93,7 @@ function render(): void {
   });
   /* a aba IGMR e a busca usam os dados grandes: carrega e desenha de novo quando chegarem */
   if ((q || t === "igmr") && !dadosGrandesProntos()) carregarDadosGrandes().then(manter).catch(() => {});
-  view.innerHTML = ligarIGMR(q ? viewBuscaCompleta(q) : (TABS[t] || SECOES[t])());
+  view.innerHTML = ligarIGMR(q ? (noRitual ? viewBuscaRitual(q) : viewBuscaCompleta(q)) : (TABS[t] || SECOES[t])());
 }
 
 /** Redesenha sem perder a posição da rolagem. */
@@ -318,10 +337,64 @@ av.addEventListener("click", (e) => {
   } else if (b.dataset.avCal) {
     const a = estado.avisos.find((x) => x.id === b.dataset.avCal);
     if (a) lembrarNoCalendario(a);
+  } else if (b.dataset.riAbrir) {
+    fecharAvisos();
+    setTimeout(() => abrirRoteiro(), 60);
   } else if (b.dataset.avBaixar) {
     baixar(fazerCopia(estado.avisos, hojeISO(), estado.fotos), "application/json", "praesto-sum-avisos-" + hojeISO() + ".json");
   }
 });
+
+
+/* ---------- Roteiro para imprimir (PDF ou CSV) ---------- */
+const ri = el<HTMLDialogElement>("ri"), riCorpo = el<HTMLElement>("ri-corpo");
+let pedido: PedidoRoteiro;
+function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
+  return { data, bencao, forma: 0, turibulo: bencao < 0 && ehFestivo(diaLiturgico(deISO(data))), adoracao: false, ambulas: 1, equipe: "", avisos: true, colorido: true };
+}
+function lerForm(): void {
+  const v = (id: string) => el<HTMLInputElement>(id);
+  const data = v("ri-data").value, bencao = +(el<HTMLSelectElement>("ri-cel").value);
+  const mudouDia = ehISO(data) && data !== pedido.data, mudouCel = bencao !== pedido.bencao;
+  if (ehISO(data)) pedido.data = data;
+  pedido.bencao = bencao;
+  const f = document.getElementById("ri-forma") as HTMLSelectElement | null;
+  pedido.forma = mudouCel || !f ? 0 : +f.value;
+  pedido.turibulo = mudouDia || mudouCel ? bencao < 0 && ehFestivo(diaLiturgico(deISO(pedido.data))) : v("ri-tur").checked;
+  pedido.adoracao = v("ri-ado").checked;
+  pedido.avisos = v("ri-av").checked;
+  pedido.ambulas = Math.max(1, Math.min(12, +v("ri-amb").value || 1));
+  pedido.equipe = v("ri-eq").value;
+  pedido.colorido = (riCorpo.querySelector<HTMLInputElement>('input[name="ri-cor"]:checked')?.value ?? "1") === "1";
+  if (mudouDia || mudouCel) riCorpo.innerHTML = formRoteiroHTML(pedido);
+}
+function abrirRoteiro(bencao = -1, data = ""): void {
+  pedido = pedidoPadrao(ehISO(data) ? data : estado.calSel || hojeISO(), bencao);
+  riCorpo.innerHTML = formRoteiroHTML(pedido);
+  ri.showModal();
+}
+function imprimirRoteiro(): void {
+  const html = htmlImpressao(pedido, estado.avisos);
+  /* imprime de um quadro escondido: a janela do aparelho oferece "Salvar como PDF" */
+  const fr = document.createElement("iframe");
+  fr.setAttribute("aria-hidden", "true");
+  fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(fr);
+  const doc = fr.contentDocument!;
+  doc.open(); doc.write(html); doc.close();
+  const ir = () => { try { fr.contentWindow!.focus(); fr.contentWindow!.print(); } catch { baixar(html, "text/html", nomeArquivo(pedido, estado.avisos) + ".html"); } setTimeout(() => fr.remove(), 60000); };
+  setTimeout(ir, 250);
+}
+ri.addEventListener("change", lerForm);
+ri.addEventListener("input", (e) => { if ((e.target as HTMLElement).id === "ri-eq" || (e.target as HTMLElement).id === "ri-amb") lerForm(); });
+ri.addEventListener("click", (e) => {
+  if (e.target === ri) { ri.close(); return; }
+  const b = (e.target as Element).closest<HTMLElement>("button");
+  if (!b) return;
+  if (b.dataset.riPdf) { lerForm(); imprimirRoteiro(); }
+  else if (b.dataset.riCsv) { lerForm(); baixar(csvRoteiro(pedido, estado.avisos), "text/csv;charset=utf-8", nomeArquivo(pedido, estado.avisos) + ".csv"); }
+});
+el<HTMLButtonElement>("ri-x").addEventListener("click", () => ri.close());
 
 /* Balãozinho do aviso de hoje, ao abrir o app: some sozinho ou no X (no X, só volta amanhã) */
 function balaoAviso(): void {
@@ -451,6 +524,12 @@ view.addEventListener("click", (e) => {
   }
   b = alvo.closest<HTMLElement>("[data-mes]");
   if (b) { estado.mesSel = +b.dataset.mes!; manter(); return; }
+  b = alvo.closest<HTMLElement>("[data-ri-bencao]");
+  if (b) { abrirRoteiro(+b.dataset.riBencao!); return; }
+  b = alvo.closest<HTMLElement>("[data-forma]");
+  if (b) { estado.formaSel = +b.dataset.forma!; manter(); return; }
+  b = alvo.closest<HTMLElement>("[data-rmapa]");
+  if (b) { estado.ritualMapa = +b.dataset.rmapa!; manter(); return; }
   b = alvo.closest<HTMLElement>("[data-mapa]");
   if (b) { estado.mapaSel = +b.dataset.mapa!; manter(); return; }
   b = alvo.closest<HTMLElement>("[data-go]");
@@ -468,6 +547,8 @@ const ast = montarAssistente({
   ...CONFIG_PRAESTO,
   aoAgir(acao) {
     if (acao.startsWith("glos:")) abrirGlos(acao.slice(5));
+    else if (acao === "avisos") abrirAvisos();
+    else if (acao.startsWith("roteiro:")) abrirRoteiro(-1, acao.slice(8));
     else if (acao.startsWith("busca:")) {
       if (location.hash !== "#roteiro") { buscaPendente = acao.slice(6); location.hash = "roteiro"; }
       else { busca.value = acao.slice(6); render(); }
