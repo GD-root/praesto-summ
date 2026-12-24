@@ -214,11 +214,11 @@ export function formRoteiroHTML(p: PedidoRoteiro): string {
     '<label class="av-rot" for="ri-cel">Celebração</label><select id="ri-cel" class="ri-campo">' + ops + "</select>" +
     (b && b.formas.length > 1 ? '<label class="av-rot" for="ri-forma">Forma da bênção</label><select id="ri-forma" class="ri-campo">' + b.formas.map((f, i) => '<option value="' + i + '"' + (p.forma === i ? " selected" : "") + ">" + esc(f.nome) + "</option>").join("") + "</select>" : "") +
     '<div class="ri-ops">' +
-    '<label><input type="checkbox" id="ri-tur"' + (p.turibulo ? " checked" : "") + "> Turíbulo e naveta" + (ehFestivo(r) && p.bencao < 0 ? " <small>(sugerido: " + esc(r.grau.toLowerCase()) + ")</small>" : "") + "</label>" +
-    (p.bencao < 0 ? '<label><input type="checkbox" id="ri-proc"' + (p.procissao ? " checked" : "") + "> Procissão de entrada com os bonequinhos <small>(equipe de Ministérios)</small></label>" : "") +
-    '<label><input type="checkbox" id="ri-ado"' + (p.adoracao ? " checked" : "") + "> Haverá adoração ao Santíssimo</label>" +
-    (p.adoracao ? '<label class="ri-sub"><input type="checkbox" id="ri-palio"' + (p.palio ? " checked" : "") + "> Pálio (tenda) <small>(em geral, só em Corpus Christi)</small></label>" : "") +
-    '<label><input type="checkbox" id="ri-av"' + (p.avisos ? " checked" : "") + "> Incluir os avisos do dia</label>" +
+    '<label><input type="checkbox" id="ri-tur"' + (p.turibulo ? " checked" : "") + "><span>Turíbulo e naveta" + (ehFestivo(r) && p.bencao < 0 ? "<small>Sugerido: " + esc(r.grau.toLowerCase()) + "</small>" : "") + "</span></label>" +
+    (p.bencao < 0 ? '<label><input type="checkbox" id="ri-proc"' + (p.procissao ? " checked" : "") + "><span>Procissão de entrada com os bonequinhos<small>Usa a equipe montada em Ministérios</small></span></label>" : "") +
+    '<label><input type="checkbox" id="ri-ado"' + (p.adoracao ? " checked" : "") + "><span>Haverá adoração ao Santíssimo</span></label>" +
+    (p.adoracao ? '<label class="ri-sub"><input type="checkbox" id="ri-palio"' + (p.palio ? " checked" : "") + "><span>Pálio (tenda)<small>Em geral, só em Corpus Christi</small></span></label>" : "") +
+    '<label><input type="checkbox" id="ri-av"' + (p.avisos ? " checked" : "") + "><span>Incluir os avisos do dia</span></label>" +
     '<label class="ri-num">Âmbulas <input type="number" id="ri-amb" min="1" max="12" value="' + p.ambulas + '"></label></div>' +
     '<label class="av-rot" for="ri-eq">Equipe ou grupo (opcional)</label><input type="text" id="ri-eq" class="ri-campo" maxlength="120" placeholder="Ex.: coroinhas do domingo, 10h" value="' + esc(p.equipe) + '">' +
     '<div class="ri-cores" role="group" aria-label="Cores do PDF"><label><input type="radio" name="ri-cor" value="1"' + (p.colorido ? " checked" : "") + "> Colorido</label>" +

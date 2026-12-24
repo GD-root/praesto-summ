@@ -662,3 +662,8 @@ body[data-tela="objetos"] .ast-btn{display:none}
 .ri-inicio .ri-ic{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--rubrica) 16%,var(--surface));color:var(--rubrica)}
 .ri-inicio .ri-tx{flex:1;display:flex;flex-direction:column;gap:2px}
 .ri-inicio .chev{color:var(--muted)}
+.ri-ops label{align-items:flex-start}
+.ri-ops label>input{flex:none;margin:1px 0 0}
+.ri-ops label>span{display:flex;flex-direction:column;line-height:1.3}
+.ri-ops label small{font-size:13px;margin-top:2px}
+.ri-ops .ri-num{align-items:center}
