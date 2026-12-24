@@ -170,9 +170,8 @@ export function procissao(c: Corpo) {
 
 export function viewCorpo(): string {
   const c = estado.corpo, p = procissao(c), r = diaLiturgico(dataSel());
-  /* botão discreto no canto: zera a equipe e as funções com um toque */
-  let h = '<div class="zerar-canto"><button type="button" data-zerar="corpo" aria-label="Zerar os Ministérios: equipe e funções">↺ Zerar</button></div>' + '<div class="intro-min"><p>A procissão de entrada abre a Missa: é o povo de Deus que se dirige ao altar, sinal de Cristo. Por isso tudo caminha em harmonia: quem tem a mesma função vai lado a lado, dois a dois, com a mesma veste e o mesmo passo, e a cruz, as velas e o Evangeliário mostram para onde todos seguem.</p>' +
-    '<p>Informe quantos vão servir e as funções desta Missa: a ordem da procissão se monta sozinha, como a Instrução Geral do Missal Romano a descreve. A escolha fica guardada neste aparelho.</p></div>';
+  let h = '<div class="intro-min"><p>A procissão de entrada abre a Missa: é o povo de Deus que se dirige ao altar, sinal de Cristo. Por isso tudo caminha em harmonia: quem tem a mesma função vai lado a lado, dois a dois, com a mesma veste e o mesmo passo, e a cruz, as velas e o Evangeliário mostram para onde todos seguem.</p>' +
+    '<p>Informe quantos vão servir e as funções desta Missa: a ordem da procissão se monta sozinha, como a Instrução Geral do Missal Romano a descreve. A escolha fica guardada neste aparelho.</p><button type="button" class="zerar-mini" data-zerar="corpo">↺ Zerar</button></div>';
   h += '<div class="list">' + MIN.contagens.map((f) =>
     '<div class="item cnt"><div class="txt"><div class="t">' + f.nome + '</div></div><div class="stp"><button type="button" class="btn" data-corpo="' + f.id + '" data-d="-1" aria-label="Menos ' + f.nome + '"' + (c[f.id] <= 0 ? " disabled" : "") + ">−</button><b>" + c[f.id] +
     '</b><button type="button" class="btn" data-corpo="' + f.id + '" data-d="1" aria-label="Mais ' + f.nome + '"' + (c[f.id] >= f.max ? " disabled" : "") + ">+</button></div></div>").join("") + "</div>";
