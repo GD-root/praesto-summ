@@ -6,8 +6,8 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f3f5",
-  "theme_color": "#a3211b",
+  "background_color": "#1e462d",
+  "theme_color": "#1e462d",
   "icons": [
     {
       "src": "icone-altar-192.png",
