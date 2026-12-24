@@ -4,7 +4,7 @@ import { BENCAOS, LEITURAS, buscarRitual } from "../src/telas/ritual";
 import { csvRoteiro, htmlImpressao, linhasRoteiro, type PedidoRoteiro } from "../src/roteiro-impresso";
 import { CONFIG_PRAESTO } from "../src/assistente-praesto";
 
-const base: PedidoRoteiro = { data: "2026-12-25", bencao: -1, forma: 0, turibulo: true, adoracao: true, ambulas: 3, equipe: "Coroinhas", avisos: true, colorido: true };
+const base: PedidoRoteiro = { data: "2026-12-25", bencao: -1, forma: 0, turibulo: true, adoracao: true, ambulas: 3, equipe: "Coroinhas", avisos: true, colorido: true, procissao: true, palio: false };
 
 describe("Ritual de Bênçãos", () => {
   it("tem as 54 bênçãos, cada uma com página e ao menos uma forma", () => {
@@ -64,5 +64,23 @@ describe("Ajuda do Céu sugere a bênção certa", () => {
   });
   it("roteiro em PDF oferece o dia escolhido e a próxima celebração", () => {
     expect(pede("montar roteiro em pdf")?.achados?.every((a) => a.acao?.startsWith("roteiro:"))).toBe(true);
+  });
+});
+
+describe("PDF com desenhos e procissão", () => {
+  const corpo = { coroinhas: 4, acolitos: 2, ministros: 0, leitores: 1, conc: 0, diacono: 0 };
+  it("objetos com desenho, cruz e tochas sempre, turíbulo só se for usar", () => {
+    const sem = linhasRoteiro({ ...base, turibulo: false, adoracao: false }, []).linhas;
+    expect(sem.some((l) => l[1] === "Cruz processional")).toBe(true);
+    expect(sem.some((l) => l[1].startsWith("Turíbulo"))).toBe(false);
+    expect(sem.filter((l) => l[4]).length).toBeGreaterThan(15);
+  });
+  it("procissão de entrada e, com adoração e pálio, a procissão com o Santíssimo", () => {
+    const h = htmlImpressao({ ...base, palio: true }, [], corpo);
+    expect(h).toContain("Procissão de entrada");
+    expect(h).toContain("Procissão com o Santíssimo");
+    expect(h).toContain('class="palio"');
+    expect(h).toContain('<svg class="fo"');
+    expect(htmlImpressao({ ...base, procissao: false }, [], corpo)).not.toContain("↑ Altar");
   });
 });

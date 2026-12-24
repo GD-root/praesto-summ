@@ -16,7 +16,7 @@ import { ehIOS } from "./instalar";
 import { montarAssistente } from "./assistente";
 import { CONFIG_PRAESTO } from "./assistente-praesto";
 import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
-import { csvRoteiro, ehFestivo, formRoteiroHTML, htmlImpressao, nomeArquivo, type PedidoRoteiro } from "./roteiro-impresso";
+import { csvRoteiro, ehCorpusChristi, ehFestivo, formRoteiroHTML, htmlImpressao, nomeArquivo, type PedidoRoteiro } from "./roteiro-impresso";
 import { diaLiturgico } from "./liturgia/dia";
 
 function el<T extends HTMLElement>(id: string): T {
@@ -350,7 +350,7 @@ av.addEventListener("click", (e) => {
 const ri = el<HTMLDialogElement>("ri"), riCorpo = el<HTMLElement>("ri-corpo");
 let pedido: PedidoRoteiro;
 function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
-  return { data, bencao, forma: 0, turibulo: bencao < 0 && ehFestivo(diaLiturgico(deISO(data))), adoracao: false, ambulas: 1, equipe: "", avisos: true, colorido: true };
+  return { data, bencao, forma: 0, turibulo: bencao < 0 && ehFestivo(diaLiturgico(deISO(data))), adoracao: false, ambulas: 1, equipe: "", avisos: true, colorido: true, procissao: bencao < 0, palio: ehCorpusChristi(diaLiturgico(deISO(data))) };
 }
 function lerForm(): void {
   const v = (id: string) => el<HTMLInputElement>(id);
@@ -361,12 +361,17 @@ function lerForm(): void {
   const f = document.getElementById("ri-forma") as HTMLSelectElement | null;
   pedido.forma = mudouCel || !f ? 0 : +f.value;
   pedido.turibulo = mudouDia || mudouCel ? bencao < 0 && ehFestivo(diaLiturgico(deISO(pedido.data))) : v("ri-tur").checked;
+  const adoAntes = pedido.adoracao;
   pedido.adoracao = v("ri-ado").checked;
+  const pr = document.getElementById("ri-proc") as HTMLInputElement | null;
+  pedido.procissao = mudouCel ? bencao < 0 : !!pr?.checked;
+  const pa = document.getElementById("ri-palio") as HTMLInputElement | null;
+  pedido.palio = mudouDia || (pedido.adoracao && !adoAntes) ? ehCorpusChristi(diaLiturgico(deISO(pedido.data))) : !!pa?.checked;
   pedido.avisos = v("ri-av").checked;
   pedido.ambulas = Math.max(1, Math.min(12, +v("ri-amb").value || 1));
   pedido.equipe = v("ri-eq").value;
   pedido.colorido = (riCorpo.querySelector<HTMLInputElement>('input[name="ri-cor"]:checked')?.value ?? "1") === "1";
-  if (mudouDia || mudouCel) riCorpo.innerHTML = formRoteiroHTML(pedido);
+  if (mudouDia || mudouCel || pedido.adoracao !== adoAntes) riCorpo.innerHTML = formRoteiroHTML(pedido);
 }
 function abrirRoteiro(bencao = -1, data = ""): void {
   pedido = pedidoPadrao(ehISO(data) ? data : estado.calSel || hojeISO(), bencao);
@@ -374,7 +379,7 @@ function abrirRoteiro(bencao = -1, data = ""): void {
   ri.showModal();
 }
 function imprimirRoteiro(): void {
-  const html = htmlImpressao(pedido, estado.avisos);
+  const html = htmlImpressao(pedido, estado.avisos, estado.corpo);
   /* imprime de um quadro escondido: a janela do aparelho oferece "Salvar como PDF" */
   const fr = document.createElement("iframe");
   fr.setAttribute("aria-hidden", "true");
@@ -524,6 +529,7 @@ view.addEventListener("click", (e) => {
   }
   b = alvo.closest<HTMLElement>("[data-mes]");
   if (b) { estado.mesSel = +b.dataset.mes!; manter(); return; }
+  if (alvo.closest("[data-ri-abrir]")) { abrirRoteiro(); return; }
   b = alvo.closest<HTMLElement>("[data-ri-bencao]");
   if (b) { abrirRoteiro(+b.dataset.riBencao!); return; }
   b = alvo.closest<HTMLElement>("[data-forma]");
