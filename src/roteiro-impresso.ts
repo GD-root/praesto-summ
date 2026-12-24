@@ -40,6 +40,8 @@ export interface Contexto { avisos: Aviso[]; corpo: Corpo; marcados: Record<stri
 export type Linha = [secao: string, item: string, pagina: string, obs: string, figura?: string, feito?: boolean];
 
 const FIG_DE: Record<string, string> = { paramentos: "casula", chave: "sacrario" };
+/** Nomes curtos dos grupos da Preparação, no PDF. */
+const NOME_GRUPO: Record<string, string> = { altar: "Altar e ambão", procissao: "Procissão e incenso", solene: "Missa solene (se for usar)" };
 export const SEC_PROC = "Ministérios · Procissão de entrada", SEC_SANT = "Ministérios · Procissão com o Santíssimo";
 
 /** Corpus Christi: o pálio já vem marcado. */
@@ -47,10 +49,11 @@ export function ehCorpusChristi(r: DiaLiturgico): boolean {
   return /Corpo e Sangue|Corpus Christi/i.test(r.titulo);
 }
 
-/** Se a tarde deste dia já pode ter a Missa do dia seguinte (domingo ou solenidade). */
+/** Sábado: a tarde já pode ter a Missa do domingo. */
 export function vesperaDe(iso: string): DiaLiturgico | null {
-  const am = mais(deISO(iso), 1), r = diaLiturgico(am);
-  return am.getUTCDay() === 0 || /Solenidade/.test(r.grau) ? r : null;
+  /* só no sábado: depois das 15h já se celebra a Missa do domingo */
+  const am = mais(deISO(iso), 1);
+  return am.getUTCDay() === 0 ? diaLiturgico(am) : null;
 }
 
 export const MOMENTOS_TURIBULO: [string, string][] = [
@@ -101,16 +104,18 @@ export function linhasRoteiro(p: PedidoRoteiro, ctx: Contexto): { titulo: string
       r.avisos.forEach((x) => L.push(["Observações do dia", x, "", ""]));
     }
     if (p.prep) {
-      lembretes(r, dt).forEach((x) => L.push(["Preparação do altar · Lembretes do dia", x, "", ""]));
+      /* a cor já está no alto; "combinar cruz, tochas e incenso" vai para o fim, com o presidente */
+      lembretes(r, dt).filter((x) => !/^Cor do dia|^Combine com o celebrante/.test(x)).forEach((x) => L.push(["Preparação do altar · Lembretes do dia", x, "", ""]));
       /* essenciais sempre; cruz e tochas sempre (lembrete); os demais, só se foram marcados na Preparação */
       OBJ.forEach((g) => g.itens.forEach((it) => {
-        const sempre = it.essencial || it.id === "cruzproc" || it.id === "tochas" || (it.id === "turibulo" && incenso);
+        const sempre = it.essencial || it.id === "cruzproc" || it.id === "tochas" || it.id === "turibulo";
         if (!sempre && !ctx.marcados[it.id]) return;
-        let obs = it.uso;
-        if (g.id === "sacristia") obs = "Cor do dia: " + r.cor[1].toLowerCase() + ".";
-        if (it.id === "cruzproc" || it.id === "tochas") obs = "Sempre na procissão. " + obs;
+        let obs = it.uso, nome = it.nome;
+        if (g.id === "sacristia") obs = "Cor " + r.cor[1].toLowerCase() + ". Sempre oriente o presidente sobre a cor do dia: às vezes o padre já sabe, mas o cerimoniário precisa saber.";
+        if (it.id === "cruzproc" || it.id === "tochas") obs = "Obrigatório na procissão. " + obs;
+        if (it.id === "turibulo") { nome = "Turíbulo e naveta (opcional)"; obs = (incenso ? "Previsto em Ministérios. " : "") + "Confirme com o presidente se haverá incenso. Se houver, acenda o carvão com antecedência."; }
         const f = FIG_DE[it.id] || it.id;
-        L.push(["Preparação do altar · " + g.nome, it.nome, "", obs, FIG[f] ? f : undefined, !!ctx.marcados[it.id]]);
+        L.push(["Preparação do altar · " + (NOME_GRUPO[g.id] || g.nome), nome, "", obs, FIG[f] ? f : undefined, !!ctx.marcados[it.id]]);
       }));
     }
     if (p.ministerios) {
@@ -133,6 +138,7 @@ export function linhasRoteiro(p: PedidoRoteiro, ctx: Contexto): { titulo: string
     }
   }
   if (p.avisos) avisosDoDia(ctx.avisos, p.data).forEach((a) => L.push(["Avisos do dia", a.texto, "", a.hora ? "às " + a.hora : ""]));
+  if (!b) L.push(["Lembrete", "Combine com o presidente", "", "Se haverá cruz, tochas e incenso, e a cor dos paramentos."]);
   L.push(["Lembrete", "Confirme sempre com o presidente da celebração", "", "O roteiro é uma ajuda; quem decide é quem preside."]);
   return { titulo, sub, cor: b ? "branco" : r.cor[0], corDia: r.cor[0], linhas: L };
 }
@@ -183,10 +189,10 @@ export function htmlImpressao(p: PedidoRoteiro, ctx: Contexto): string {
     "header{border-bottom:3px solid " + ac + ";padding-bottom:8px;margin-bottom:10px;text-align:center}" +
     "header .app{font:700 9pt/1 Arial,sans-serif;letter-spacing:.2em;color:" + ac + ";text-transform:uppercase}" +
     "h1{margin:6px 0 4px;font-size:20pt}header p{margin:0;font:10pt Arial,sans-serif;color:#555}" +
-    "section{break-inside:auto;margin-top:12px}h2{break-after:avoid-page;page-break-after:avoid;font:700 10pt Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:" + ac + ";margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #ddd}" +
+    "section{break-inside:auto;margin-top:12px}h2{text-align:center;break-after:avoid-page;page-break-after:avoid;font:700 10pt Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:" + ac + ";margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #ddd}" +
     "ol{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eee;break-inside:avoid}" +
     ".n{flex:none;width:20px;height:20px;border-radius:50%;background:" + (p.colorido ? ac + "22" : "#eee") + ";color:" + ac + ";font:700 9pt/20px Arial,sans-serif;text-align:center}" +
-    ".tx{flex:1}.tx b{display:block;font-size:11pt}.tx small{display:block;font:9.5pt/1.35 Arial,sans-serif;color:#555;margin-top:1px}" +
+    ".tx{flex:1;text-align:center}.tx b{display:block;font-size:11pt}.tx small{display:block;font:9.5pt/1.35 Arial,sans-serif;color:#555;margin-top:1px}" +
     ".pg{flex:none;font:700 11pt Georgia,serif;color:" + ac + ";white-space:nowrap}.ck{flex:none;width:14px;height:14px;border:1.5px solid #999;border-radius:3px;margin-top:3px;font:700 10px/12px Arial,sans-serif;text-align:center;color:#fff}.ck.ok{background:" + ac + ";border-color:" + ac + "}" +
     ".info{margin:8px auto 0;max-width:80%;padding:6px 12px;border-radius:8px;background:" + ac + "18;border:1px solid " + ac + "55;font:700 10.5pt Arial,sans-serif;color:#1d1b18}" +
     "footer{margin-top:14px;font:8.5pt Arial,sans-serif;color:#777;text-align:center}" +

@@ -36,7 +36,7 @@ describe("PDF da Missa", () => {
     const { titulo, linhas } = linhasRoteiro(base, ctx());
     expect(titulo).toBe("Natal do Senhor");
     const secoes = new Set(linhas.map((l) => l[0]));
-    for (const s of ["Roteiro do Missal", "Preparação do altar · Lembretes do dia", "Ministérios · Procissão de entrada", "Ministérios · Turíbulo e naveta: quando entram", "Ministérios · Adoração ao Santíssimo", "Ministérios · Procissão com o Santíssimo", "Avisos do dia", "Lembrete"]) expect(secoes.has(s), s).toBe(true);
+    for (const s of ["Roteiro do Missal", "Preparação do altar · Altar e ambão", "Preparação do altar · Procissão e incenso", "Ministérios · Procissão de entrada", "Ministérios · Turíbulo e naveta: quando entram", "Ministérios · Adoração ao Santíssimo", "Ministérios · Procissão com o Santíssimo", "Avisos do dia", "Lembrete"]) expect(secoes.has(s), s).toBe(true);
     expect(linhas.find((l) => l[1] === "Cálice")?.[5]).toBe(true);
     expect(linhas.some((l) => l[1] === "Sineta")).toBe(true);
     expect(linhas.some((l) => l[1] === "Chave do sacrário")).toBe(false);
@@ -47,15 +47,17 @@ describe("PDF da Missa", () => {
     const { linhas } = linhasRoteiro({ ...base, missal: false, ministerios: false }, ctx({ incenso: 0 }));
     expect(linhas.some((l) => l[0] === "Roteiro do Missal")).toBe(false);
     expect(linhas.some((l) => l[0].startsWith("Ministérios"))).toBe(false);
-    expect(linhas.some((l) => l[1].startsWith("Turíbulo"))).toBe(false);
+    expect(linhas.some((l) => l[0].includes("Turíbulo e naveta: quando"))).toBe(false);
+    expect(linhas.find((l) => l[1] === "Turíbulo e naveta (opcional)")?.[3]).toMatch(/Confirme com o presidente/);
     expect(linhas.some((l) => l[1] === "Cruz processional")).toBe(true);
+    expect(linhas.some((l) => /^Cor do dia|^Combine com o celebrante/.test(l[1]))).toBe(false);
   });
-  it("sábado depois das 15h já é a Missa do domingo; 24/12 à tarde, a vigília do Natal", () => {
-    expect(vesperaDe("2026-12-26")).not.toBeNull();
+  it("só no sábado: depois das 15h já é a Missa do domingo", () => {
+    expect(vesperaDe("2026-12-26")?.titulo).toMatch(/Sagrada Família/);
+    expect(vesperaDe("2026-12-24")).toBeNull();
     expect(vesperaDe("2026-12-22")).toBeNull();
-    const v = linhasRoteiro({ ...base, data: "2026-12-24", vespera: true }, ctx());
-    expect(v.titulo).toBe("Natal do Senhor · Missa vespertina");
-    expect(v.linhas.find((l) => l[1].startsWith("Missa do dia"))?.[2]).toBe("126");
+    const v = linhasRoteiro({ ...base, data: "2026-12-26", vespera: true }, ctx());
+    expect(v.titulo).toMatch(/Missa vespertina$/);
   });
   it("bênção do Ritual", () => {
     const { titulo, linhas } = linhasRoteiro({ ...base, bencao: 16 }, ctx());
