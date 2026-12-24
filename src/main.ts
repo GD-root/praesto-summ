@@ -73,10 +73,7 @@ function render(): void {
   topoEsq.hidden = t === "inicio";
   topoEsq.innerHTML = ICONE_VOLTAR;
   topoEsq.setAttribute("aria-label", "Voltar ao início");
-  /* fora do Início, o sino ocupa o canto do calendário: a data no meio abre o calendário */
-  subtitulo.setAttribute("role", t === "inicio" ? "" : "button");
-  subtitulo.tabIndex = t === "inicio" ? -1 : 0;
-  subtitulo.setAttribute("aria-label", t === "inicio" ? "" : "Calendário litúrgico: ver outra data");
+
   barra.hidden = !noMissal;
   glosBtn.hidden = t !== "objetos";
   /* na Preparação o canto é do botão dos objetos; a Ajuda do Céu some só ali */
@@ -459,8 +456,6 @@ function fecharCaixa(): void {
 }
 diabox.addEventListener("click", abrirCaixa);
 calBtn.addEventListener("click", abrirCaixa);
-subtitulo.addEventListener("click", function (this: HTMLElement) { if (rota() !== "inicio") abrirCaixa.call(this); });
-subtitulo.addEventListener("keydown", function (this: HTMLElement, e: KeyboardEvent) { if (rota() !== "inicio" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirCaixa.call(this); } });
 topoEsq.addEventListener("click", (e) => {
   if (rota() !== "inicio") return;
   e.preventDefault();
