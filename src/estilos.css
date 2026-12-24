@@ -684,3 +684,20 @@ body[data-tela="objetos"] .ast-btn{display:none}
 .zerar .btn.conf{border-color:#c0392b;color:#c0392b}
 .ri .av-rot{display:block;text-align:center}
 .ri .ri-campo{text-align:center;text-align-last:center}
+
+/* ---------- Sino dourado dos avisos, no alto ---------- */
+.topo{grid-template-areas:"esq tit dir"}
+.topo #topo-esq{grid-area:esq}.topo .titulo{grid-area:tit}.topo #cal-btn{grid-area:dir}
+.topo #topo-esq[hidden]{display:none}
+.topo .av-btn{position:relative;left:auto;bottom:auto;z-index:auto;grid-area:dir;width:44px;height:44px;border-radius:15px;border:0;padding:0;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#f3d98b,#b8902f);color:#3b2a0c;box-shadow:0 4px 14px #b8902f55;flex-direction:initial;gap:0}
+.topo .av-btn svg{width:20px;height:20px}
+.topo .av-btn i{top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;font-size:10.5px;line-height:18px;background:var(--rubrica-cor,var(--l1,#6d3fa6));color:#fff}
+body[data-tela="inicio"] .topo .av-btn{grid-area:esq}
+body:not([data-tela="inicio"]) .topo #cal-btn{display:none}
+/* fora do Início, a data embaixo do título abre o calendário */
+body:not([data-tela="inicio"]) #subtitulo{cursor:pointer;border-radius:8px}
+body:not([data-tela="inicio"]) #subtitulo::after{content:" ▾";font-size:.9em}
+#subtitulo:focus-visible{outline:2px solid var(--rubrica);outline-offset:2px}
+/* nota sobre as páginas do Missal, discreta */
+.note.mini{font-size:10.5px;line-height:1.35;padding-top:8px;opacity:.75}

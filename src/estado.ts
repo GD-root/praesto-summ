@@ -24,7 +24,7 @@ export const CHAVE_CORPO = "missal-corpo";
 
 export type Corpo = Record<string, number>;
 
-export const CORPO_PADRAO: Corpo = { coroinhas: 4, acolitos: 2, leitores: 1, conc: 0, cerim: 0, diacono: 0, incenso: 0, cruz: 1, tochas: 1, evang: 0 };
+export const CORPO_PADRAO: Corpo = { coroinhas: 4, acolitos: 2, leitores: 1, conc: 0, cerim: 0, diacono: 0, incenso: 0, cruz: 0, tochas: 0, evang: 0 };
 
 function carregarCorpo(): Corpo {
   const c: Corpo = ler<Corpo | null>(CHAVE_CORPO, null) || { ...CORPO_PADRAO };

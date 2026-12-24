@@ -16,8 +16,7 @@ import { ehIOS } from "./instalar";
 import { montarAssistente } from "./assistente";
 import { CONFIG_PRAESTO } from "./assistente-praesto";
 import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
-import { csvRoteiro, ehCorpusChristi, formRoteiroHTML, htmlImpressao, nomeArquivo, type Contexto, type PedidoRoteiro } from "./roteiro-impresso";
-import { diaLiturgico } from "./liturgia/dia";
+import { csvRoteiro, formRoteiroHTML, htmlImpressao, nomeArquivo, type Contexto, type PedidoRoteiro } from "./roteiro-impresso";
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -28,7 +27,6 @@ const view = el<HTMLElement>("view"), busca = el<HTMLInputElement>("busca"), lim
   titulo = el<HTMLElement>("titulo"), subtitulo = el<HTMLElement>("subtitulo"), topoEsq = el<HTMLAnchorElement>("topo-esq"), calBtn = el<HTMLButtonElement>("cal-btn");
 
 /* Barra de cima: título centralizado; à esquerda, "sobre" no início e "voltar" nas outras telas */
-const ICONE_INFO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>';
 const ICONE_VOLTAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>';
 const TITULOS: Record<string, string> = { inicio: "Praesto Sum", objetos: "Preparação", missal: "Missal", corpo: "Ministérios" };
 const tabsMissal = el<HTMLElement>("tabs-missal"), tabsRitual = el<HTMLElement>("tabs-ritual"), livroRitual = el<HTMLAnchorElement>("livro-ritual");
@@ -71,8 +69,14 @@ function render(): void {
   livroRitual.title = noRitual ? "Voltar ao Missal" : "Ritual de Bênçãos";
   livroRitual.classList.toggle("on", noRitual);
   subtitulo.textContent = t === "inicio" ? "Sacristia" : rotuloData();
-  topoEsq.innerHTML = t === "inicio" ? ICONE_INFO : ICONE_VOLTAR;
-  topoEsq.setAttribute("aria-label", t === "inicio" ? "Sobre o aplicativo" : "Voltar ao início");
+  /* no Início, o canto esquerdo é do sino dos avisos; nas outras telas, do "voltar" */
+  topoEsq.hidden = t === "inicio";
+  topoEsq.innerHTML = ICONE_VOLTAR;
+  topoEsq.setAttribute("aria-label", "Voltar ao início");
+  /* fora do Início, o sino ocupa o canto do calendário: a data no meio abre o calendário */
+  subtitulo.setAttribute("role", t === "inicio" ? "" : "button");
+  subtitulo.tabIndex = t === "inicio" ? -1 : 0;
+  subtitulo.setAttribute("aria-label", t === "inicio" ? "" : "Calendário litúrgico: ver outra data");
   barra.hidden = !noMissal;
   glosBtn.hidden = t !== "objetos";
   /* na Preparação o canto é do botão dos objetos; a Ajuda do Céu some só ali */
@@ -351,8 +355,8 @@ const ri = el<HTMLDialogElement>("ri"), riCorpo = el<HTMLElement>("ri-corpo");
 let pedido: PedidoRoteiro;
 const ctxPDF = (): Contexto => ({ avisos: estado.avisos, corpo: estado.corpo, marcados: estado.marcados });
 function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
-  const corpus = ehCorpusChristi(diaLiturgico(deISO(data)));
-  return { data, vespera: false, bencao, forma: 0, prep: true, missal: true, ministerios: true, adoracao: !!estado.corpo.ador || corpus, palio: !!estado.corpo.sPalio || corpus, avisos: true, info: "", colorido: true };
+  /* tudo começa desmarcado: a pessoa escolhe o que vai no PDF */
+  return { data, vespera: false, bencao, forma: 0, prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
 }
 function lerForm(): void {
   const marcado = (id: string, padrao: boolean) => { const x = document.getElementById(id) as HTMLInputElement | null; return x ? x.checked : padrao; };
@@ -398,6 +402,14 @@ ri.addEventListener("click", (e) => {
   if ((e.target as Element).closest("a[href]")) { ri.close(); return; }
   const b = (e.target as Element).closest<HTMLElement>("button");
   if (!b) return;
+  if ((b.dataset.riPdf || b.dataset.riCsv) && pedido.bencao < 0 && !pedido.prep && !pedido.missal && !pedido.ministerios) {
+    riCorpo.querySelector(".av-msg")?.remove();
+    const m = document.createElement("p");
+    m.className = "av-msg"; m.setAttribute("role", "status");
+    m.textContent = "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios.";
+    riCorpo.querySelector(".ri-ops")?.before(m);
+    return;
+  }
   if (b.dataset.riPdf) { lerForm(); imprimirRoteiro(); }
   else if (b.dataset.riCsv) { lerForm(); baixar(csvRoteiro(pedido, ctxPDF()), "text/csv;charset=utf-8", nomeArquivo(pedido, ctxPDF()) + ".csv"); }
 });
@@ -447,6 +459,8 @@ function fecharCaixa(): void {
 }
 diabox.addEventListener("click", abrirCaixa);
 calBtn.addEventListener("click", abrirCaixa);
+subtitulo.addEventListener("click", function (this: HTMLElement) { if (rota() !== "inicio") abrirCaixa.call(this); });
+subtitulo.addEventListener("keydown", function (this: HTMLElement, e: KeyboardEvent) { if (rota() !== "inicio" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirCaixa.call(this); } });
 topoEsq.addEventListener("click", (e) => {
   if (rota() !== "inicio") return;
   e.preventDefault();

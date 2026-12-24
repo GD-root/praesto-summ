@@ -1,5 +1,5 @@
 /* Cada tela precisa produzir o mesmo HTML do gabarito (gravado da versão 14 em 16/11/2026; Início, Preparação,
-   Roteiro e Ministérios regravados em 19/11/2026 com o tema Solene; Bênçãos, Início e Ministérios em 24/12/2026, com o Ritual de Bênçãos, o PDF da Missa e "Recomeçar a equipe"). */
+   Roteiro e Ministérios regravados em 19/11/2026 com o tema Solene; Bênçãos, Início e Ministérios em 24/12/2026, com o Ritual de Bênçãos, o PDF da Missa e "Recomeçar a equipe"; Ministérios de novo no mesmo dia, com tudo desmarcado de início). */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { lerGabarito } from "./gabarito";
 
