@@ -171,11 +171,10 @@ export function procissao(c: Corpo) {
 export function viewCorpo(): string {
   const c = estado.corpo, p = procissao(c), r = diaLiturgico(dataSel());
   let h = '<div class="intro-min"><p>A procissão de entrada abre a Missa: é o povo de Deus que se dirige ao altar, sinal de Cristo. Por isso tudo caminha em harmonia: quem tem a mesma função vai lado a lado, dois a dois, com a mesma veste e o mesmo passo, e a cruz, as velas e o Evangeliário mostram para onde todos seguem.</p>' +
-    '<p>Informe quantos vão servir e as funções desta Missa: a ordem da procissão se monta sozinha, como a Instrução Geral do Missal Romano a descreve. A escolha fica guardada neste aparelho.</p></div>';
+    '<p>Informe quantos vão servir e as funções desta Missa: a ordem da procissão se monta sozinha, como a Instrução Geral do Missal Romano a descreve. A escolha fica guardada neste aparelho.</p><button type="button" class="zerar-mini" data-zerar="corpo">↺ Zerar</button></div>';
   h += '<div class="list">' + MIN.contagens.map((f) =>
     '<div class="item cnt"><div class="txt"><div class="t">' + f.nome + '</div></div><div class="stp"><button type="button" class="btn" data-corpo="' + f.id + '" data-d="-1" aria-label="Menos ' + f.nome + '"' + (c[f.id] <= 0 ? " disabled" : "") + ">−</button><b>" + c[f.id] +
     '</b><button type="button" class="btn" data-corpo="' + f.id + '" data-d="1" aria-label="Mais ' + f.nome + '"' + (c[f.id] >= f.max ? " disabled" : "") + ">+</button></div></div>").join("") + "</div>";
-  h += '<div class="zerar"><button type="button" class="btn" data-corpo-zerar="1">Recomeçar a equipe</button><small>Volta ao padrão para montar a procissão de novo.</small></div>';
   MIN.grupos.forEach((g) => (h += '<p class="eyebrow">' + g.nome + "</p>" + chipsHTML(g.opcoes, c) + (g.nome === "Quem celebra" ? '<p class="lead">Quem preside é o padre ou o bispo; marque também o diácono, se houver.</p>' : "")));
   h += '<h2>Procissão de entrada</h2><p class="lead">' + p.total + " pessoas, da frente para o fim. Cor litúrgica dos ministros ordenados hoje: " + esc(r.cor[1].toLowerCase()) + ".</p>";
   if (p.notas.length) h += avisos(p.notas);

@@ -9,15 +9,14 @@ import { carregarDadosGrandes, dadosGrandesProntos } from "./dados-grandes";
 import { caixaHTML, quadroDia, rotuloData } from "./telas/dia";
 import { MIN } from "./telas/ministerios";
 import { deISO, ehISO, hojeISO, isoDe, mais } from "./liturgia/datas";
-import { CHAVE_CORPO, CHAVE_OBJETOS, CORPO_PADRAO, estado, gravar, ler } from "./estado";
+import { CHAVE_CORPO, CHAVE_OBJETOS, estado, gravar, ler } from "./estado";
 import { detalheGlossario, listaGlossario } from "./telas/glossario";
-import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisoFixoHTML, avisosDoDia, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
+import { CHAVE_AVISOS, CHAVE_BALAO_AVISO, avisoFixoHTML, pendentes, lerFotosCopia, balaoAvisoTexto, ehHora, fazerCopia, icsDoAviso, janelaAvisosHTML, juntar, lerCopia, linkGoogleAgenda, novoId, type Aviso } from "./avisos";
 import { ehIOS } from "./instalar";
 import { montarAssistente } from "./assistente";
 import { CONFIG_PRAESTO } from "./assistente-praesto";
 import { apagarFoto, gravarFoto, lerFotos, reduzirFoto } from "./fotos";
-import { csvRoteiro, ehCorpusChristi, formRoteiroHTML, htmlImpressao, nomeArquivo, type Contexto, type PedidoRoteiro } from "./roteiro-impresso";
-import { diaLiturgico } from "./liturgia/dia";
+import { csvRoteiro, formRoteiroHTML, htmlImpressao, nomeArquivo, type Contexto, type PedidoRoteiro } from "./roteiro-impresso";
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -28,7 +27,6 @@ const view = el<HTMLElement>("view"), busca = el<HTMLInputElement>("busca"), lim
   titulo = el<HTMLElement>("titulo"), subtitulo = el<HTMLElement>("subtitulo"), topoEsq = el<HTMLAnchorElement>("topo-esq"), calBtn = el<HTMLButtonElement>("cal-btn");
 
 /* Barra de cima: título centralizado; à esquerda, "sobre" no início e "voltar" nas outras telas */
-const ICONE_INFO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>';
 const ICONE_VOLTAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>';
 const TITULOS: Record<string, string> = { inicio: "Praesto Sum", objetos: "Preparação", missal: "Missal", corpo: "Ministérios" };
 const tabsMissal = el<HTMLElement>("tabs-missal"), tabsRitual = el<HTMLElement>("tabs-ritual"), livroRitual = el<HTMLAnchorElement>("livro-ritual");
@@ -71,8 +69,11 @@ function render(): void {
   livroRitual.title = noRitual ? "Voltar ao Missal" : "Ritual de Bênçãos";
   livroRitual.classList.toggle("on", noRitual);
   subtitulo.textContent = t === "inicio" ? "Sacristia" : rotuloData();
-  topoEsq.innerHTML = t === "inicio" ? ICONE_INFO : ICONE_VOLTAR;
-  topoEsq.setAttribute("aria-label", t === "inicio" ? "Sobre o aplicativo" : "Voltar ao início");
+  /* no Início, o canto esquerdo é do sino dos avisos; nas outras telas, do "voltar" */
+  topoEsq.hidden = t === "inicio";
+  topoEsq.innerHTML = ICONE_VOLTAR;
+  topoEsq.setAttribute("aria-label", "Voltar ao início");
+
   barra.hidden = !noMissal;
   glosBtn.hidden = t !== "objetos";
   /* na Preparação o canto é do botão dos objetos; a Ajuda do Céu some só ali */
@@ -175,15 +176,11 @@ lerFotos().then((f) => { estado.fotos = f; if (Object.keys(f).length) { render()
 /** Enquanto houver aviso não concluído, ele fica fixado no alto e o botão "Avisos" sai de cena;
     quando o último é concluído, o aviso some do alto e o botão volta para o seu canto. */
 const avFixo = el<HTMLElement>("av-fixo");
-let avTinhaFixo: boolean | null = null;
 function fixarAviso(): void {
   const h = avisoFixoHTML(estado.avisos, hojeISO(), estado.fotos);
   avFixo.innerHTML = h;
   avFixo.hidden = !h;
-  avBtn.hidden = !!h;
-  /* o botão volta com uma pequena animação quando o último aviso pendente é concluído */
-  if (avTinhaFixo === true && !h) { avBtn.classList.remove("volta"); void avBtn.offsetWidth; avBtn.classList.add("volta"); }
-  avTinhaFixo = !!h;
+  /* o sino fica sempre no Início; a bolinha na cor do tempo litúrgico mostra que há aviso pendente */
 }
 avFixo.addEventListener("click", (e) => {
   const f = (e.target as Element).closest<HTMLElement>("[data-ver-foto]");
@@ -191,13 +188,13 @@ avFixo.addEventListener("click", (e) => {
   if ((e.target as Element).closest("[data-avisos]")) abrirAvisos();
 });
 
-/** número no botão: avisos do dia que está sendo preparado */
+/** bolinha no sino: há aviso ainda não concluído */
 function contarAvisos(): void {
   fixarAviso();
-  const n = avisosDoDia(estado.avisos, estado.calSel || hojeISO()).length;
+  const n = pendentes(estado.avisos).length;
   avNum.hidden = !n;
-  avNum.textContent = String(n);
-  avBtn.setAttribute("aria-label", "Avisos e anotações" + (n ? ", " + n + (n > 1 ? " avisos" : " aviso") + " para este dia" : ""));
+  avNum.textContent = "";
+  avBtn.setAttribute("aria-label", "Avisos e anotações" + (n ? ", " + n + (n > 1 ? " avisos pendentes" : " aviso pendente") : ""));
 }
 function gravarAvisos(): void {
   gravar(CHAVE_AVISOS, estado.avisos);
@@ -351,8 +348,8 @@ const ri = el<HTMLDialogElement>("ri"), riCorpo = el<HTMLElement>("ri-corpo");
 let pedido: PedidoRoteiro;
 const ctxPDF = (): Contexto => ({ avisos: estado.avisos, corpo: estado.corpo, marcados: estado.marcados });
 function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
-  const corpus = ehCorpusChristi(diaLiturgico(deISO(data)));
-  return { data, vespera: false, bencao, forma: 0, prep: true, missal: true, ministerios: true, adoracao: !!estado.corpo.ador || corpus, palio: !!estado.corpo.sPalio || corpus, avisos: true, info: "", colorido: true };
+  /* tudo começa desmarcado: a pessoa escolhe o que vai no PDF */
+  return { data, vespera: false, bencao, forma: 0, prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
 }
 function lerForm(): void {
   const marcado = (id: string, padrao: boolean) => { const x = document.getElementById(id) as HTMLInputElement | null; return x ? x.checked : padrao; };
@@ -398,6 +395,14 @@ ri.addEventListener("click", (e) => {
   if ((e.target as Element).closest("a[href]")) { ri.close(); return; }
   const b = (e.target as Element).closest<HTMLElement>("button");
   if (!b) return;
+  if ((b.dataset.riPdf || b.dataset.riCsv) && pedido.bencao < 0 && !pedido.prep && !pedido.missal && !pedido.ministerios) {
+    riCorpo.querySelector(".av-msg")?.remove();
+    const m = document.createElement("p");
+    m.className = "av-msg"; m.setAttribute("role", "status");
+    m.textContent = "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios.";
+    riCorpo.querySelector(".ri-ops")?.before(m);
+    return;
+  }
   if (b.dataset.riPdf) { lerForm(); imprimirRoteiro(); }
   else if (b.dataset.riCsv) { lerForm(); baixar(csvRoteiro(pedido, ctxPDF()), "text/csv;charset=utf-8", nomeArquivo(pedido, ctxPDF()) + ".csv"); }
 });
@@ -520,12 +525,16 @@ view.addEventListener("click", (e) => {
   if (info) { e.preventDefault(); abrirGlos(info.dataset.glos!); return; }
   const g = alvo.closest<SVGGElement>("g[data-obj]");
   if (g) { marcar(g.dataset.obj!, !estado.marcados[g.dataset.obj!]); return; }
-  const zr = alvo.closest<HTMLButtonElement>("[data-corpo-zerar]");
+  const zr = alvo.closest<HTMLButtonElement>("[data-zerar]");
   if (zr) {
-    /* pede um segundo toque, sem janela de confirmação */
-    if (!zr.classList.contains("conf")) { zr.classList.add("conf"); zr.textContent = "Toque de novo para recomeçar"; return; }
-    estado.corpo = { ...CORPO_PADRAO, ministros: 0 };
-    gravar(CHAVE_CORPO, estado.corpo);
+    /* um toque só já zera */
+    if (zr.dataset.zerar === "objetos") { estado.marcados = {}; gravar(CHAVE_OBJETOS, estado.marcados); }
+    else {
+      const c = { ...estado.corpo };
+      for (const k of Object.keys(c)) c[k] = 0;
+      estado.corpo = c;
+      gravar(CHAVE_CORPO, estado.corpo);
+    }
     manter();
     return;
   }

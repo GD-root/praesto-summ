@@ -29,7 +29,7 @@ export function balaoHTML(nome: string, p: Plataforma): string {
   const texto = p === "ios"
     ? "Toque em " + COMPARTILHAR + " e depois em <b>Adicionar à Tela de Início</b>."
     : "Abre mais rápido e funciona sem internet.";
-  return '<img src="icone-192.png" alt="" width="36" height="36">' +
+  return '<img src="icone-altar-192.png" alt="" width="36" height="36">' +
     '<div class="tx"><b>Instale o ' + nome + "</b><span>" + texto + "</span></div>" +
     (p === "ios" ? "" : '<button type="button" class="inst-ok">Instalar</button>') +
     '<button type="button" class="inst-x" aria-label="Fechar"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
