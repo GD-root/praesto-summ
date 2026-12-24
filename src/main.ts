@@ -3,7 +3,7 @@ import "./estilos.css";
 import { ligarInstalar } from "./instalar";
 import { TABS, SECOES } from "./telas";
 import { viewBuscaCompleta } from "./telas/busca-texto";
-import { viewBuscaRitual } from "./telas/ritual";
+import { BENCAOS, viewBuscaRitual } from "./telas/ritual";
 import { ligarIGMR } from "./telas/igmr";
 import { carregarDadosGrandes, dadosGrandesProntos } from "./dados-grandes";
 import { caixaHTML, quadroDia, rotuloData } from "./telas/dia";
@@ -347,19 +347,28 @@ av.addEventListener("click", (e) => {
 const ri = el<HTMLDialogElement>("ri"), riCorpo = el<HTMLElement>("ri-corpo");
 let pedido: PedidoRoteiro;
 const ctxPDF = (): Contexto => ({ avisos: estado.avisos, corpo: estado.corpo, marcados: estado.marcados });
+/** Com a Missa, já escolhe a forma da bênção "dentro da Missa", quando o Ritual tem uma. */
+function formaPadrao(bencao: number, missa: boolean): number {
+  const b = BENCAOS[bencao];
+  if (!b || !missa) return 0;
+  const i = b.formas.findIndex((f) => /Missa/.test(f.nome) && !/fora da Missa|sem /i.test(f.nome));
+  return i < 0 ? 0 : i;
+}
 function pedidoPadrao(data: string, bencao = -1): PedidoRoteiro {
   /* tudo começa desmarcado: a pessoa escolhe o que vai no PDF */
-  return { data, vespera: false, bencao, forma: 0, prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
+  return { data, vespera: false, missa: bencao < 0, bencao, forma: formaPadrao(bencao, bencao < 0), prep: false, missal: false, ministerios: false, adoracao: false, palio: false, avisos: false, info: "", colorido: true };
 }
 function lerForm(): void {
   const marcado = (id: string, padrao: boolean) => { const x = document.getElementById(id) as HTMLInputElement | null; return x ? x.checked : padrao; };
   const data = el<HTMLInputElement>("ri-data").value, bencao = +(el<HTMLSelectElement>("ri-cel").value);
-  const mudouDia = ehISO(data) && data !== pedido.data, mudouCel = bencao !== pedido.bencao;
+  const missa = el<HTMLSelectElement>("ri-missa").value === "1";
+  const mudouDia = ehISO(data) && data !== pedido.data, mudouCel = bencao !== pedido.bencao || missa !== pedido.missa;
   const antes = JSON.stringify([pedido.ministerios, pedido.adoracao]);
   if (mudouDia) { const info = pedido.info, cores = pedido.colorido; pedido = { ...pedidoPadrao(data, bencao), info, colorido: cores }; }
   pedido.bencao = bencao;
+  pedido.missa = missa;
   const f = document.getElementById("ri-forma") as HTMLSelectElement | null;
-  pedido.forma = mudouCel || !f ? 0 : +f.value;
+  pedido.forma = mudouCel || !f ? formaPadrao(bencao, missa) : +f.value;
   if (!mudouDia) {
     pedido.vespera = (riCorpo.querySelector<HTMLInputElement>('input[name="ri-hora"]:checked')?.value ?? "0") === "1";
     pedido.prep = marcado("ri-prep", pedido.prep); pedido.missal = marcado("ri-missal", pedido.missal); pedido.ministerios = marcado("ri-min", pedido.ministerios);
@@ -395,11 +404,12 @@ ri.addEventListener("click", (e) => {
   if ((e.target as Element).closest("a[href]")) { ri.close(); return; }
   const b = (e.target as Element).closest<HTMLElement>("button");
   if (!b) return;
-  if ((b.dataset.riPdf || b.dataset.riCsv) && pedido.bencao < 0 && !pedido.prep && !pedido.missal && !pedido.ministerios) {
+  const nadaMissa = pedido.missa && pedido.bencao < 0 && !pedido.prep && !pedido.missal && !pedido.ministerios;
+  if ((b.dataset.riPdf || b.dataset.riCsv) && (nadaMissa || (!pedido.missa && pedido.bencao < 0))) {
     riCorpo.querySelector(".av-msg")?.remove();
     const m = document.createElement("p");
     m.className = "av-msg"; m.setAttribute("role", "status");
-    m.textContent = "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios.";
+    m.textContent = nadaMissa ? "Marque o que vai no PDF: preparação do altar, roteiro do Missal ou Ministérios." : "Escolha a Santa Missa, uma bênção ou as duas.";
     riCorpo.querySelector(".ri-ops")?.before(m);
     return;
   }

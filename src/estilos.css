@@ -724,3 +724,7 @@ body:not([data-tela="inicio"]) .topo .av-btn{display:none}
 .av-fixo .af-dica{font-size:11px}
 /* "↺ Zerar" dentro do texto dos Ministérios */
 .zerar-mini{display:block;margin:10px auto 0;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer}
+/* Missa e Bênção, uma ao lado da outra */
+.ri-dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ri-dupla label{display:flex;flex-direction:column;min-width:0}
+.ri-dupla .av-rot{display:block;text-align:center}
