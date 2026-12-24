@@ -17,7 +17,7 @@ export default defineConfig({
       filename: "sw.js",
       workbox: {
         /* nome do cache: mude a cada versão publicada para o aparelho baixar tudo de novo */
-        cacheId: "praesto-15.8.0",
+        cacheId: "praesto-15.9.0",
         globPatterns: ["**/*.{html,js,css,png,webmanifest,json}"],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
