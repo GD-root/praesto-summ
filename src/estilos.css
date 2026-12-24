@@ -716,7 +716,6 @@ body:not([data-tela="inicio"]) .topo .av-btn{display:none}
 /* botão discreto de zerar, no cantinho de cima da Preparação e dos Ministérios */
 .zerar-canto{display:flex;justify-content:flex-end;margin:-4px 0 4px}
 .zerar-canto button{font:inherit;font-size:12px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:99px;padding:4px 10px;cursor:pointer;opacity:.85}
-.zerar-canto button.conf{color:#e0675a;border-color:#e0675a;opacity:1}
 /* bolinha do sino: na cor do tempo litúrgico, só quando há aviso pendente */
 .topo .av-btn i{min-width:0;width:13px;height:13px;padding:0;top:-3px;right:-3px;font-size:0;border-radius:50%;background:var(--l1);box-shadow:0 0 0 2.5px var(--bg)}
 :root[data-cor="branco"] .topo .av-btn i{background:#fffaf0;box-shadow:0 0 0 2.5px var(--bg),0 0 0 3.5px #c9ac5e}

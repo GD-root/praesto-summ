@@ -527,8 +527,7 @@ view.addEventListener("click", (e) => {
   if (g) { marcar(g.dataset.obj!, !estado.marcados[g.dataset.obj!]); return; }
   const zr = alvo.closest<HTMLButtonElement>("[data-zerar]");
   if (zr) {
-    /* pede um segundo toque, sem janela de confirmação */
-    if (!zr.classList.contains("conf")) { zr.classList.add("conf"); zr.textContent = "Tocar de novo para zerar"; return; }
+    /* um toque só já zera */
     if (zr.dataset.zerar === "objetos") { estado.marcados = {}; gravar(CHAVE_OBJETOS, estado.marcados); }
     else {
       const c = { ...estado.corpo };
