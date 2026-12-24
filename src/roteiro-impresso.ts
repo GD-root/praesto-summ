@@ -17,7 +17,11 @@ export interface PedidoRoteiro {
   data: string;
   /** Missa vespertina (depois das 15h): já é a do domingo ou da solenidade do dia seguinte */
   vespera: boolean;
-  /** -1 = Missa do dia; senão, a bênção do Ritual */
+  /** o que a pessoa escolheu: a Missa (com bênção opcional) ou só uma bênção; "" = ainda nada */
+  modo: "" | "missa" | "bencao";
+  /** Santa Missa do dia no PDF */
+  missa: boolean;
+  /** -1 = sem bênção; senão, a bênção do Ritual (sozinha ou junto com a Missa) */
   bencao: number;
   forma: number;
   /** partes da Missa que entram no PDF */
@@ -74,28 +78,47 @@ function corpoDoPedido(p: PedidoRoteiro, ctx: Contexto): Corpo {
 export function linhasRoteiro(p: PedidoRoteiro, ctx: Contexto): { titulo: string; sub: string; cor: string; corDia: string; linhas: Linha[] } {
   const dt0 = deISO(p.data), L: Linha[] = [];
   const b: Bencao | undefined = p.bencao >= 0 ? BENCAOS[p.bencao] : undefined;
-  const am = p.vespera && !b ? vesperaDe(p.data) : null;
+  const am = p.vespera && p.missa ? vesperaDe(p.data) : null;
   const dt = am ? mais(dt0, 1) : dt0;
   let r = diaLiturgico(dt);
-  let titulo: string, sub: string;
+  let titulo = "", sub = "";
   const incenso = !!ctx.corpo.incenso || !!ctx.marcados.turibulo;
-  if (b) {
+  /* a bênção entra depois da Missa (quando as duas vão juntas) ou sozinha */
+  /* a bênção vem numa seção só: o Ritual marcado, os passos, a fórmula e as leituras, cada um no seu item */
+  const bencaoLinhas = () => {
+    if (!b) return;
+    const f = b.formas[Math.min(p.forma, b.formas.length - 1)];
+    const sec = p.missa ? b.nome : "Roteiro da bênção";
+    L.push([sec, "Ritual de Bênçãos marcado", String(f.p), "Leve o livro aberto na página da bênção" + (b.formas.length > 1 ? " (" + f.nome.toLowerCase() + ")" : "") + "."]);
+    /* sozinha, a bênção diz o que separar; com a Missa, isso já está na preparação do altar */
+    if (!p.missa) b.preparar.forEach((x) => L.push([sec, x, "", "Deixe à mão, perto de quem preside.", /aspers/i.test(x) ? "caldeirinha" : /turíbulo/i.test(x) ? "turibulo" : undefined]));
+    const leituras = () => f.leit.forEach((l) => L.push([sec, "Leitura: " + l.r, l.ap ? String(l.ap) : "", (l.t ? "“" + l.t + "”. " : "") + (l.ap ? "Texto no Apêndice do Ritual." : "Texto no Lecionário ou na Bíblia.")]));
+    if (f.partes.length) f.partes.forEach((x) => {
+      const nome = x.t === "Oração de bênção" ? "Fórmula da bênção" : x.t;
+      L.push([sec, nome, String(x.p), x.d + (x.n ? " (n. " + x.n + ")" : "")]);
+      if (x.t === "Leitura da Palavra") leituras();
+    });
+    else {
+      L.push([sec, p.missa ? "Momento da bênção na Missa" : "Seguir o texto do Ritual", String(f.p), p.missa ? "A bênção entra no momento que o Ritual indica nesta página (em geral, depois da homilia ou antes da bênção final)." : "Esta forma segue o texto da página indicada."]);
+      L.push([sec, "Fórmula da bênção", String(f.p), "A oração de bênção está nesta mesma parte do Ritual."]);
+      if (f.leit.length) leituras();
+      else {
+        /* dentro da Missa, as leituras podem ser as do dia ou as que o Ritual indica para esta bênção */
+        const base = b.formas.find((x) => x.leit.length);
+        if (base) base.leit.forEach((l) => L.push([sec, "Leitura (opção): " + l.r, l.ap ? String(l.ap) : "", (l.t ? "“" + l.t + "”. " : "") + "Indicada pelo Ritual para esta bênção. Na Missa, quem decide as leituras é o presidente."]));
+      }
+    }
+  };
+  if (!p.missa && b) {
     const f = b.formas[Math.min(p.forma, b.formas.length - 1)];
     titulo = b.nome;
     sub = dataLonga(dt0) + (b.formas.length > 1 ? " · " + f.nome : "") + " · Ritual de Bênçãos, p. " + f.p + (b.n ? ", n. " + b.n : "");
-    L.push(["O que preparar", "Ritual de Bênçãos marcado", String(f.p), "Leve o livro aberto na página da bênção."]);
-    b.preparar.forEach((x) => L.push(["O que preparar", x, "", "Deixe à mão, perto de quem preside.", /aspers/i.test(x) ? "caldeirinha" : /turíbulo/i.test(x) ? "turibulo" : undefined]));
-    if (f.partes.length) f.partes.forEach((s) => {
-      let obs = s.d + (s.n ? " (n. " + s.n + ")" : "");
-      if (s.t === "Leitura da Palavra" && f.leit.length) obs += " Leituras indicadas: " + f.leit.map((l) => l.r + (l.ap ? " (p. " + l.ap + ")" : "")).join("; ") + ".";
-      L.push(["Roteiro da bênção", s.t, String(s.p), obs]);
-    });
-    else L.push(["Roteiro da bênção", "Seguir o texto do Ritual", String(f.p), "Esta forma segue o texto da página indicada."]);
-  } else {
+    bencaoLinhas();
+  } else if (p.missa) {
     /* Missa vespertina: usa o formulário da vigília, quando o Missal tem um próprio */
     const vig = am ? +((r.tempo.obs || "").match(/vigília p\. (\d+)/) || [])[1] || 0 : 0;
     if (vig) r = { ...r, pagina: vig };
-    titulo = r.titulo + (am ? " · Missa vespertina" : "");
+    titulo = r.titulo + (am ? " · Missa vespertina" : "") + (b ? " + " + b.nome : "");
     sub = dataLonga(dt0) + (am ? ", depois das 15h" : "") + " · " + r.grau + " · Cor: " + r.cor[1].toLowerCase() + " · Glória: " + (r.gloria ? "sim" : "não") + " · Creio: " + (r.creio ? "sim" : "não");
     if (p.missal) {
       if (r.semMissa) L.push(["Roteiro do Missal", "Neste dia não se celebra a Missa", "", r.avisos.join(" ")]);
@@ -137,10 +160,11 @@ export function linhasRoteiro(p: PedidoRoteiro, ctx: Contexto): { titulo: string
       }
     }
   }
+  if (p.missa) bencaoLinhas();
   if (p.avisos) avisosDoDia(ctx.avisos, p.data).forEach((a) => L.push(["Avisos do dia", a.texto, "", a.hora ? "às " + a.hora : ""]));
-  if (!b) L.push(["Lembrete", "Combine com o presidente", "", "Se haverá cruz, tochas e incenso, e a cor dos paramentos."]);
+  if (p.missa) L.push(["Lembrete", "Combine com o presidente", "", "Se haverá cruz, tochas e incenso, e a cor dos paramentos."]);
   L.push(["Lembrete", "Confirme sempre com o presidente da celebração", "", "O roteiro é uma ajuda; quem decide é quem preside."]);
-  return { titulo, sub, cor: b ? "branco" : r.cor[0], corDia: r.cor[0], linhas: L };
+  return { titulo, sub, cor: p.missa ? r.cor[0] : "branco", corDia: r.cor[0], linhas: L };
 }
 
 /** Desenho da procissão, com os mesmos bonequinhos da tela Ministérios. */
@@ -232,7 +256,7 @@ export function csvRoteiro(p: PedidoRoteiro, ctx: Contexto): string {
 /** Nome do arquivo: missa-2026-12-25-natal-do-senhor. */
 export function nomeArquivo(p: PedidoRoteiro, ctx: Contexto): string {
   const t = linhasRoteiro(p, ctx).titulo.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-  return (p.bencao >= 0 ? "bencao-" : "missa-") + p.data + "-" + t;
+  return (p.missa ? "missa-" : "bencao-") + p.data + "-" + t;
 }
 
 const chk = (id: string, on: boolean, txt: string, sub = "", cls = "") =>
@@ -242,20 +266,24 @@ const chk = (id: string, on: boolean, txt: string, sub = "", cls = "") =>
 export function formRoteiroHTML(p: PedidoRoteiro, ctx: Contexto): string {
   const r = diaLiturgico(deISO(p.data)), am = vesperaDe(p.data);
   const b = p.bencao >= 0 ? BENCAOS[p.bencao] : undefined;
-  const ops = '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Santa Missa</option>" +
-    '<optgroup label="Bênçãos do Ritual">' + BENCAOS.map((x, i) => '<option value="' + i + '"' + (p.bencao === i ? " selected" : "") + ">" + esc(x.nome) + "</option>").join("") + "</optgroup>";
+  /* bênçãos pelo nome curto, em ordem alfabética, para achar mais fácil */
+  const lista = BENCAOS.map((x, i) => [x.curto, i] as [string, number]).sort((a, c) => a[0].localeCompare(c[0], "pt-BR"));
   const preparados = Object.keys(ctx.marcados).length, equipe = (ctx.corpo.coroinhas || 0) + (ctx.corpo.acolitos || 0);
   let h = '<p class="lead">Imprima o roteiro da Missa do dia com tudo explicado: a preparação do altar, o roteiro do Missal e os Ministérios com a procissão. Salve em PDF ou, se quiser, abra numa planilha.</p>' +
     '<div class="ri-atencao"><b>Antes de gerar</b><span>Organize a <a href="#objetos">Preparação do altar</a> e os <a href="#corpo">Ministérios</a> do dia: o PDF usa o que estiver marcado lá. O roteiro do Missal sai sozinho.</span>' +
     "<small>Agora: " + preparados + (preparados === 1 ? " item marcado" : " itens marcados") + " na Preparação · " + equipe + " coroinhas e acólitos em Ministérios</small></div>" +
     '<label class="av-rot" for="ri-data">Dia</label><input type="date" id="ri-data" class="ri-campo" value="' + esc(p.data) + '">' +
-    '<label class="av-rot" for="ri-cel">Celebração</label><select id="ri-cel" class="ri-campo">' + ops + "</select>";
-  if (!b && am) h += '<div class="ri-hora" role="radiogroup" aria-label="Horário da Missa">' +
+    /* duas caixas lado a lado: Ritual (Missa ou Bênção) e Bênção (com a Missa, "Nenhuma" é a primeira) */
+    '<div class="ri-dupla"><label><span class="ri-mini">Ritual</span><select id="ri-modo" class="ri-campo">' +
+    '<option value="missa"' + (p.modo !== "bencao" ? " selected" : "") + '>Missa</option><option value="bencao"' + (p.modo === "bencao" ? " selected" : "") + ">Bênção</option></select></label>" +
+    '<label><span class="ri-mini">Bênção</span><select id="ri-cel" class="ri-campo">' + (p.modo === "bencao" ? "" : '<option value="-1"' + (p.bencao < 0 ? " selected" : "") + ">Nenhuma</option>") +
+    lista.map(([n, k]) => '<option value="' + k + '"' + (p.bencao === k ? " selected" : "") + ">" + esc(n) + "</option>").join("") + "</select></label></div>";
+  if (p.missa && am) h += '<div class="ri-hora" role="radiogroup" aria-label="Horário da Missa">' +
     '<label><input type="radio" name="ri-hora" value="0"' + (p.vespera ? "" : " checked") + "><span>Antes das 15h<small>" + esc(r.titulo) + "</small></span></label>" +
     '<label><input type="radio" name="ri-hora" value="1"' + (p.vespera ? " checked" : "") + "><span>Depois das 15h<small>" + esc(am.titulo) + " (Missa vespertina)</small></span></label></div>";
   if (b && b.formas.length > 1) h += '<label class="av-rot" for="ri-forma">Forma da bênção</label><select id="ri-forma" class="ri-campo">' + b.formas.map((f, i) => '<option value="' + i + '"' + (p.forma === i ? " selected" : "") + ">" + esc(f.nome) + "</option>").join("") + "</select>";
   h += '<div class="ri-ops">';
-  if (!b) {
+  if (p.missa) {
     h += '<p class="av-rot">O que vai no PDF</p>' + chk("ri-prep", p.prep, "Preparação do altar", "Objetos com desenhos e os lembretes do dia") +
       chk("ri-missal", p.missal, "Roteiro do Missal", "Páginas na ordem em que abrir") +
       chk("ri-min", p.ministerios, "Ministérios com a procissão", "Os bonequinhos na ordem da procissão");

@@ -4,7 +4,7 @@ import { BENCAOS, LEITURAS, buscarRitual } from "../src/telas/ritual";
 import { csvRoteiro, htmlImpressao, linhasRoteiro, vesperaDe, type PedidoRoteiro } from "../src/roteiro-impresso";
 import { CONFIG_PRAESTO } from "../src/assistente-praesto";
 
-const base: PedidoRoteiro = { data: "2026-12-25", vespera: false, bencao: -1, forma: 0, prep: true, missal: true, ministerios: true, adoracao: true, palio: false, avisos: true, info: "", colorido: true };
+const base: PedidoRoteiro = { data: "2026-12-25", vespera: false, modo: "missa", missa: true, bencao: -1, forma: 0, prep: true, missal: true, ministerios: true, adoracao: true, palio: false, avisos: true, info: "", colorido: true };
 
 describe("Ritual de Bênçãos", () => {
   it("tem as 54 bênçãos, cada uma com página e ao menos uma forma", () => {
@@ -60,10 +60,27 @@ describe("PDF da Missa", () => {
     expect(v.titulo).toMatch(/Missa vespertina$/);
   });
   it("bênção do Ritual", () => {
-    const { titulo, linhas } = linhasRoteiro({ ...base, bencao: 16 }, ctx());
+    const { titulo, linhas } = linhasRoteiro({ ...base, missa: false, bencao: 16 }, ctx());
     expect(titulo).toBe("Bênção de uma nova casa");
     expect(linhas.some((l) => l[0] === "Roteiro da bênção")).toBe(true);
+    expect(linhas.some((l) => l[1].startsWith("Leitura: "))).toBe(true);
+    expect(linhas.some((l) => l[1] === "Fórmula da bênção")).toBe(true);
     expect(linhas.some((l) => l[0].startsWith("Ministérios"))).toBe(false);
+  });
+  it("Missa junto com uma bênção", () => {
+    const { titulo, linhas } = linhasRoteiro({ ...base, bencao: 2, forma: 0 }, ctx());
+    expect(titulo).toBe("Natal do Senhor + Bênção dos esposos");
+    expect(linhas.some((l) => l[0] === "Roteiro do Missal")).toBe(true);
+    const sec = linhas.filter((l) => l[0] === "Bênção dos esposos");
+    expect(sec[0][1]).toBe("Ritual de Bênçãos marcado");
+    expect(linhas.some((l) => l[0].includes("O que preparar"))).toBe(false);
+    const i = linhas.findIndex((l) => l[0] === "Bênção dos esposos"), j = linhas.findIndex((l) => l[0] === "Roteiro do Missal");
+    expect(i).toBeGreaterThan(j);
+    /* incenso só uma vez, na preparação */
+    expect(linhas.filter((l) => /turíbulo/i.test(l[1])).length).toBeLessThanOrEqual(1);
+  });
+  it("cada bênção tem um nome curto", () => {
+    for (const b of BENCAOS) expect(b.curto.length, b.nome).toBeLessThanOrEqual(26);
   });
   it("procissão com os bonequinhos e pálio no PDF", () => {
     const h = htmlImpressao({ ...base, palio: true }, ctx());

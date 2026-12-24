@@ -8,7 +8,7 @@ import { estado } from "../estado";
 export interface LeituraBencao { r: string; t?: string; ap: number | null }
 export interface ParteBencao { t: string; p: number; n?: number; d: string }
 export interface FormaBencao { nome: string; p: number; partes: ParteBencao[]; leit: LeituraBencao[] }
-export interface Bencao { nome: string; cat: string; pag: number; n?: number; preparar: string[]; formas: FormaBencao[] }
+export interface Bencao { nome: string; curto: string; cat: string; pag: number; n?: number; preparar: string[]; formas: FormaBencao[] }
 export interface LeituraApendice { r: string; uso: string; p: number }
 interface Orientacao { t: string; p: number; n: string; d: string }
 interface ParteLivro { nome: string; de: number; ate: number }
